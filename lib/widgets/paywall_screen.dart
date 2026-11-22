@@ -31,7 +31,9 @@ class _PaywallFlowState extends State<PaywallFlow> {
     'terms': ['Terms','Termos','AGB','Términos','Conditions','Termini','Koşullar','Warunki','Условия','الشروط'],
     'privacy': ['Privacy','Privacidade','Datenschutz','Privacidad','Confidentialité','Privacy','Gizlilik','Prywatność','Конфиденциальность','الخصوصية'],
     'error': ['Purchase unavailable','Compra indisponível','Kauf nicht verfügbar','Compra no disponible','Achat indisponible','Acquisto non disponibile','Satın alma kullanılamıyor','Zakup niedostępny','Покупка недоступна','الشراء غير متاح'],
-    'trial': ['3 days free, then {price} per week','3 dias grátis, depois {price} por semana','3 Tage gratis, danach {price} pro Woche','3 días gratis, después {price} por semana','3 jours gratuits, puis {price} par semaine','3 giorni gratis, poi {price} a settimana','3 gün ücretsiz, ardından haftalık {price}','3 dni za darmo, potem {price} tygodniowo','3 дня бесплатно, затем {price} в неделю','3 أيام مجانًا، ثم {price} أسبوعيًا'],
+    'trial': ['3 days free','3 dias grátis','3 Tage kostenlos','3 días gratis','3 jours gratuits','3 giorni gratis','3 gün ücretsiz','3 dni za darmo','3 дня бесплатно','3 أيام مجانًا'],
+    'afterTrial': ['Then {price}/week','Depois {price}/semana','Danach {price}/Woche','Después {price}/semana','Puis {price}/semaine','Poi {price}/settimana','Sonra {price}/hafta','Potem {price}/tydzień','Затем {price}/неделю','ثم {price} أسبوعيًا'],
+    'startTrial': ['Start free trial','Começar teste grátis','Kostenlos testen','Empezar prueba gratis','Commencer l’essai gratuit','Inizia la prova gratuita','Ücretsiz denemeyi başlat','Rozpocznij darmowy okres','Начать бесплатный период','ابدأ التجربة المجانية'],
     'day': ['/day','/dia','/Tag','/día','/jour','/giorno','/gün','/dzień','/день','/يوم'],
   };
   static const _langs = ['en','pt','de','es','fr','it','tr','pl','ru','ar'];
@@ -44,9 +46,12 @@ class _PaywallFlowState extends State<PaywallFlow> {
   void initState() {
     super.initState();
     RevenueCatService.getWeeklyPaywallOffer().then((offer) {
-      if (mounted) setState(() { _price = offer.price; _showTrial = offer.showTrial; });
+      if (mounted) setState(() {
+        _price = offer.price;
+        _showTrial = offer.showTrial;
+      });
     }).catchError((Object _) {
-      if (mounted) setState(() => _price = '');
+      if (mounted) setState(() { _price = ''; _showTrial = false; });
     });
   }
 
@@ -190,14 +195,14 @@ class _PaywallFlowState extends State<PaywallFlow> {
                                   const SizedBox(width: 11),
                                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                                     SizedBox(width: double.infinity, child: Row(children: [
-                                      Expanded(child: Text(_t(language, 'weekly'),
+                                      Expanded(child: Text(_showTrial ? _t(language, 'trial') : _t(language, 'weekly'),
                                         style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800))),
-                                      if (daily != null) Text(daily, textAlign: TextAlign.right,
+                                      if (!_showTrial && daily != null) Text(daily, textAlign: TextAlign.right,
                                         style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800)),
                                     ])),
                                     const SizedBox(height: 5),
                                     Text(_price.isEmpty ? _t(language, 'loading') :
-                                      _t(language, _showTrial ? 'trial' : 'billed').replaceAll('{price}', _price),
+                                      (_showTrial ? _t(language, 'afterTrial') : _t(language, 'billed')).replaceAll('{price}', _price),
                                       style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
                                   ])),
                                 ])),
@@ -210,12 +215,18 @@ class _PaywallFlowState extends State<PaywallFlow> {
                               foregroundColor: Colors.black, disabledBackgroundColor: Colors.white70,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))),
                             child: _loading ? const CircularProgressIndicator(color: Colors.black)
-                              : Text(_t(language, 'buy'), textAlign: TextAlign.center,
+                              : Text(_t(language, _showTrial ? 'startTrial' : 'buy'), textAlign: TextAlign.center,
                                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
                           )),
                           const SizedBox(height: 10),
                           Text(_t(language, 'cancel'), textAlign: TextAlign.center,
                             style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 13),
+                          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            _legal(_t(language, 'terms'), 'https://sites.google.com/view/upcrush-terms/p%C3%A1gina-inicial'),
+                            const SizedBox(width: 14),
+                            _legal(_t(language, 'privacy'), 'https://sites.google.com/view/upcrush-privacy-policy/p%C3%A1gina-inicial'),
+                          ]),
                           const SizedBox(height: 8),
                         ]),
                       ),

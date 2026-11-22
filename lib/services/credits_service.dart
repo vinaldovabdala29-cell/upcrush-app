@@ -36,8 +36,7 @@ class CreditsService {
 
   // Premium
   static Future<bool> isPremium() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_keyIsPremium) ?? false;
+    return true; // Acesso ilimitado local, sem cobrança
   }
 
   static Future<void> setPremium(bool value) async {

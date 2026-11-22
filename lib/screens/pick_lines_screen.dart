@@ -173,10 +173,7 @@ class _PickLinesScreenState extends State<PickLinesScreen>
       if (!mounted) return;
 
       if (!await ResponsePaywallGate.allow(context)) {
-        // Se o utilizador fechar o paywall após gerar uma cantada,
-        // regressa diretamente à Home, sem mostrar o resultado bloqueado.
-        if (!mounted) return;
-        Navigator.of(context).pop();
+        if (mounted) setState(() => _loading = false);
         return;
       }
       if (!mounted) return;

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/home_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'theme/app_localizations.dart';
 import 'services/credits_service.dart';
 import 'services/revenue_cat_service.dart';
+import 'widgets/paywall_screen.dart';
 import 'services/review_request_service.dart';
 
 final ValueNotifier<AppLocalizations> appLangNotifier =
@@ -134,7 +136,7 @@ class _AppEntryState extends State<_AppEntry> {
             body: Center(
               child: CircularProgressIndicator(color: Color(0xFFFF2D55))));
         }
-
+        final onboardingDone = snap.data!['onboarding']!;
 
 
         // 1. Onboarding primeiro
@@ -142,6 +144,23 @@ class _AppEntryState extends State<_AppEntry> {
         // Acesso livre à navegação; paywall apenas nas ações premium.
         return const HomeScreen();
       },
+    );
+  }
+}
+
+// Paywall rígido — sem botão de fechar, bloqueia back
+class _PaywallGate extends StatelessWidget {
+  const _PaywallGate();
+
+  @override
+  Widget build(BuildContext context) {
+    return WillPopScope(
+      onWillPop: () async => false,
+      child: PaywallFlow(
+        onSuccess: () => Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const HomeScreen())),
+      ),
     );
   }
 }

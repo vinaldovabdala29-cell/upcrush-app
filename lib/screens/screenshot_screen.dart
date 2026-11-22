@@ -266,13 +266,14 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
       var respostaFinal = resposta;
       if (resposta != null && !await ResponsePaywallGate.allow(context, returnOnDismiss: false)) {
         if (!mounted) return;
-        final screenshot = _imagem;
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => LockedReplyPreviewScreen(image: screenshot),
-          ),
-        );
-        return;
+        final direction = await Navigator.of(context).push<String>(
+          MaterialPageRoute(builder: (_) => LockedReplyPreviewScreen(image: _imagem)));
+        if (!mounted || versao != _versao) return;
+        if (direction == null) { Navigator.of(context).maybePop(); return; }
+        if (direction.isNotEmpty) {
+          respostaFinal = await _pedirUma(base64, _estiloAtual, appLang.languageCode,
+            orientacao: direction);
+        }
       }
       if (!mounted || versao != _versao) return;
       setState(() {
@@ -476,30 +477,33 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
             backgroundColor: _bg,
             elevation: 0,
             centerTitle: true,
-            toolbarHeight: 58,
+            toolbarHeight: 150,
             leadingWidth: 64,
             leading: Padding(
-              padding: const EdgeInsets.only(left: 14),
+              padding: const EdgeInsets.only(left: 14, top: 76),
               child: _premiumHeaderIcon(
                 Icons.arrow_back_ios_new_rounded,
                 () => Navigator.pop(context),
               ),
             ),
-            // Mesma linha, altura e tipografia do cabeçalho da Home.
-            title: RichText(
-              text: TextSpan(children: [
-                TextSpan(text: 'Up', style: TextStyle(
-                  fontSize: 35, fontWeight: FontWeight.w900,
-                  color: _dark ? Colors.white : const Color(0xFF1C1C1E),
-                  letterSpacing: -1.4)),
-                const TextSpan(text: 'Crush AI', style: TextStyle(
-                  fontSize: 35, fontWeight: FontWeight.w900,
-                  color: Color(0xFFFF2D55), letterSpacing: -1.4)),
-              ]),
+            title: const Padding(
+              padding: EdgeInsets.only(top: 84),
+              child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'UpCrush AI',
+                style: TextStyle(
+                  color: _accent,
+                  fontSize: 35,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -1.1,
+                ),
+              ),
+              ),
             ),
             actions: [
               Padding(
-                padding: const EdgeInsets.only(right: 14),
+                padding: const EdgeInsets.only(right: 14, top: 76),
                 child: _premiumHeaderIcon(
                   Icons.photo_library_rounded,
                   _analisando
