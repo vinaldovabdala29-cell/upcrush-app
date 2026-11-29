@@ -1,6 +1,5 @@
 import 'locked_reply_preview_screen.dart';
 import '../services/response_paywall_gate.dart';
-import '../theme/tone_options.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -11,7 +10,6 @@ import 'package:image_picker/image_picker.dart';
 
 import '../services/ai_service.dart';
 import '../widgets/background_blobs.dart';
-import '../widgets/processing_screenshot_preview.dart';
 import '../main.dart';
 import '../services/review_request_service.dart';
 import '../services/chat_history_service.dart';
@@ -27,7 +25,6 @@ class ScreenshotScreen extends StatefulWidget {
 class _ScreenshotScreenState extends State<ScreenshotScreen>
     with TickerProviderStateMixin {
   File? _imagem;
-  double _previewAlignmentY = 0.18;
   String? _base64Image;
 
   bool _analisando = false;
@@ -35,8 +32,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   String _erroMsg = '';
 
   List<String> _respostas = [];
-  final TextEditingController _replyController = TextEditingController();
-  final FocusNode _replyFocus = FocusNode();
+  String _analysis = '';
   String _savedChatId = DateTime.now().microsecondsSinceEpoch.toString();
 
   Future<void> _saveGeneratedChat() async {
@@ -47,7 +43,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
       kind: 'reply',
       title: ChatHistoryService.automaticTitle(_respostas.last, 'Responder conversa'),
       imagePath: imagePath,
-      prompt: '',
+      prompt: _analysis,
       lastMessage: '',
       style: _estiloAtual,
       replies: List<String>.from(_respostas),
@@ -58,9 +54,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
 
   // Novas respostas entram acima; o histórico continua acessível ao rolar.
   void _adicionarResposta(String resposta) {
-    _replyFocus.unfocus();
     _respostas.insert(0, resposta);
-    _replyController.text = resposta;
   }
 
   final GlobalKey _respostasIniciaisKey = GlobalKey();
@@ -86,7 +80,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
 
   final ScrollController _respostasScrollController = ScrollController();
 
-  String _estiloAtual = 'flertar';
+  String _estiloAtual = 'reply_combined';
 
   bool _loadingEstilo = false;
   String? _stock;
@@ -117,7 +111,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   // ESTILOS
   // ============================================================
 
-  List<Map<String, dynamic>> _getEstilos(String lang) => toneOptions(lang);
+
 
   // ============================================================
   // INIT
@@ -162,8 +156,8 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
       _imagem = base64 == null ? null : image;
       _base64Image = base64;
       _respostas = List<String>.from(chat.replies);
-      _replyController.text = _respostas.isEmpty ? '' : _respostas.first;
-      _estiloAtual = chat.style;
+      _analysis = chat.prompt;
+      _estiloAtual = 'reply_combined';
       _analisando = false;
       _erro = false;
     });
@@ -174,8 +168,6 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
     isDarkModeNotifier.removeListener(_onThemeChange);
 
     _respostasScrollController.dispose();
-    _replyController.dispose();
-    _replyFocus.dispose();
     _scanController.dispose();
 
     super.dispose();
@@ -197,7 +189,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
     _stockEmCurso = null;
   }
 
-  Future<String?> _pedirUma(String imagem, String estilo, String idioma, {String orientacao = ''}) async {
+  Future<String?> _pedirUma(String imagem, String estilo, String idioma, {String orientacao = '', void Function(String)? onAnalysis}) async {
     final lista = await AIService.gerarRespostaDeImagem(
       imagem,
       estilo,
@@ -205,6 +197,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
       quantidade: 1,
       modoRapido: true,
       orientacao: orientacao,
+      onAnalysis: onAnalysis,
       recentResponses: _respostas.take(24).toList().reversed.toList(),
     );
     for (final texto in lista) {
@@ -235,7 +228,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
     try {
       final img = await picker.pickImage(
         source: ImageSource.gallery,
-        imageQuality: 60,
+        imageQuality: 90,
       );
       if (img == null) {
         if (mounted) Navigator.pop(context);
@@ -246,21 +239,22 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
       _invalidarStock();
       final versao = _versao;
       setState(() {
-        _estiloAtual = 'flertar';
+        _estiloAtual = 'reply_combined';
         _loadingEstilo = false;
         _savedChatId = DateTime.now().microsecondsSinceEpoch.toString();
         _imagem = File(img.path);
-        _previewAlignmentY = 0.18;
         _base64Image = base64;
         _analisando = true;
         _erro = false;
         _respostas = [];
-        _replyController.clear();
+        _analysis = '';
       });
+      String analysis = '';
       final resposta = await _pedirUma(
         base64,
         _estiloAtual,
         appLang.languageCode,
+        onAnalysis: (value) => analysis = value,
       );
       if (!mounted || versao != _versao) return;
       var respostaFinal = resposta;
@@ -272,13 +266,13 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
         if (direction == null) { Navigator.of(context).maybePop(); return; }
         if (direction.isNotEmpty) {
           respostaFinal = await _pedirUma(base64, _estiloAtual, appLang.languageCode,
-            orientacao: direction);
+            orientacao: direction, onAnalysis: (value) => analysis = value);
         }
       }
       if (!mounted || versao != _versao) return;
       setState(() {
         _respostas = respostaFinal == null ? [] : [respostaFinal];
-        _replyController.text = respostaFinal ?? '';
+        _analysis = analysis;
         _analisando = false;
       });
       _revelarRespostasIniciais();
@@ -330,15 +324,6 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   // ============================================================
   // GERAR COM ESTILO
   // ============================================================
-
-  Future<void> _gerarComEstilo(String estilo) async {
-    if (_base64Image == null || _analisando || _loadingEstilo) return;
-    if (_estiloAtual != estilo) {
-      _invalidarStock();
-      setState(() => _estiloAtual = estilo);
-    }
-    await _gerarDiferente();
-  }
 
   Future<void> _gerarDiferente() async {
     if (_base64Image == null || _analisando || _loadingEstilo) return;
@@ -468,7 +453,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
     return ValueListenableBuilder(
       valueListenable: appLangNotifier,
       builder: (_, lang, __) {
-        final estilos = _getEstilos(lang.languageCode);
+
 
         return Scaffold(
           backgroundColor: _bg,
@@ -477,33 +462,30 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
             backgroundColor: _bg,
             elevation: 0,
             centerTitle: true,
-            toolbarHeight: 150,
+            toolbarHeight: 72,
             leadingWidth: 64,
             leading: Padding(
-              padding: const EdgeInsets.only(left: 14, top: 76),
+              padding: const EdgeInsets.only(left: 14),
               child: _premiumHeaderIcon(
                 Icons.arrow_back_ios_new_rounded,
                 () => Navigator.pop(context),
               ),
             ),
-            title: const Padding(
-              padding: EdgeInsets.only(top: 84),
-              child: FittedBox(
+            title: const FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
                 'UpCrush AI',
                 style: TextStyle(
                   color: _accent,
-                  fontSize: 35,
+                  fontSize: 30,
                   fontWeight: FontWeight.w900,
                   letterSpacing: -1.1,
                 ),
               ),
-              ),
             ),
             actions: [
               Padding(
-                padding: const EdgeInsets.only(right: 14, top: 76),
+                padding: const EdgeInsets.only(right: 14),
                 child: _premiumHeaderIcon(
                   Icons.photo_library_rounded,
                   _analisando
@@ -513,7 +495,6 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
                             _imagem = null;
                             _base64Image = null;
                             _respostas = [];
-                            _replyController.clear();
                             _erro = false;
                           });
                           _processarImagem();
@@ -525,7 +506,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
 
           body: _erro && _respostas.isEmpty
               ? _buildErro()
-              : _buildBody(estilos),
+              : _buildBody(),
         );
       },
     );
@@ -535,7 +516,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   // BODY
   // ============================================================
 
-  Widget _buildBody(List<Map<String, dynamic>> estilos) {
+  Widget _buildBody() {
     return BackgroundBlobs(
       isDark: _dark,
       child: Column(
@@ -545,16 +526,11 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
               controller: _respostasScrollController,
               padding: EdgeInsets.zero,
               children: [
-                if (_imagem != null) const SizedBox(height: 24),
-                if (_imagem != null && _analisando)
-                  ProcessingScreenshotPreview(
-                    image: _imagem!,
-                    scanAnimation: _scanAnim,
-                    dark: _dark,
-                  ),
-                if (_imagem != null && !_analisando)
+                if (_imagem != null && _respostas.isNotEmpty && !_analisando)
+                  _buildAnalysisPreview()
+                else if (_imagem != null)
                   _buildImagePreview(
-                    height: math.min(220.0, MediaQuery.sizeOf(context).height * 0.29),
+                    height: MediaQuery.sizeOf(context).height * 0.64,
                   ),
                 if (_analisando) _buildScanOverlay(),
                 if (!_analisando) _buildRespostas(),
@@ -562,7 +538,6 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
             ),
           ),
           if (_imagem != null && !_analisando) ...[
-            _buildEstilosBar(estilos),
             Padding(
               padding: EdgeInsets.fromLTRB(
                 16,
@@ -610,9 +585,46 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   }
 
   // ============================================================
-  // IMAGE PREVIEW — janela compacta focada na parte inferior da conversa.
+  // IMAGE PREVIEW — screenshot completo, sem cortar mensagens.
   // A imagem original continua a ser enviada integralmente à IA.
   // ============================================================
+
+  Widget _buildAnalysisPreview() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: GestureDetector(
+              onTap: () => showDialog<void>(context: context, builder: (_) => Dialog(
+                child: InteractiveViewer(child: Image.file(_imagem!, fit: BoxFit.contain)),
+              )),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox(width: 175, height: 200, child: _buildBottomAnchoredImage()),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: _dark ? const Color(0xFF25252D) : const Color(0xFFF5F5F5),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_analysis.isEmpty ? '—' : _analysis,
+                  style: TextStyle(color: _textPrimary, fontSize: 17, height: 1.4)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildImagePreview({required double height}) {
     return Column(
@@ -624,7 +636,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
           width: double.infinity,
 
           margin: EdgeInsets.symmetric(
-            horizontal: 16,
+            horizontal: MediaQuery.sizeOf(context).width * 0.15,
           ),
 
           decoration: BoxDecoration(
@@ -646,16 +658,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
               fit: StackFit.expand,
 
               children: [
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onVerticalDragUpdate: (details) {
-                    setState(() {
-                      _previewAlignmentY = (_previewAlignmentY -
-                          details.delta.dy / 115).clamp(-1.0, 1.0);
-                    });
-                  },
-                  child: _buildBottomAnchoredImage(),
-                ),
+                _buildBottomAnchoredImage(),
                 if (_analisando)
                   AnimatedBuilder(
                     animation: _scanAnim,
@@ -687,7 +690,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
     );
   }
 
-  // Recorte visual inferior, sem deformar o screenshot original.
+  // Mostrar o screenshot inteiro, sem zoom/corte das mensagens.
   Widget _buildBottomAnchoredImage() {
     return Container(
       color: _dark ? const Color(0xFF16161D) : Colors.white,
@@ -696,10 +699,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
         _imagem!,
         width: double.infinity,
         height: double.infinity,
-        fit: BoxFit.cover,
-        // Desloca o recorte para cima, evitando enquadrar o teclado
-        // e privilegiando as ultimas mensagens acima da caixa de escrita.
-        alignment: Alignment(0, _previewAlignmentY),
+        fit: BoxFit.contain,
       ),
     );
   }
@@ -707,97 +707,6 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   // ============================================================
   // ESTILOS BAR
   // ============================================================
-
-  Widget _buildEstilosBar(List<Map<String, dynamic>> estilos) {
-    const rows = [
-      ['flertar', 'romantico', 'picante'],
-      ['engraçado', 'misterioso', 'toxico'],
-    ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var row = 0; row < rows.length; row++) ...[
-            if (row > 0) const SizedBox(height: 6),
-            Row(
-              children: [
-                for (var col = 0; col < rows[row].length; col++) ...[
-                  if (col > 0) const SizedBox(width: 6),
-                  Expanded(
-                    child: _buildToneButton(
-                      estilos.firstWhere(
-                        (tone) => tone['key'] == rows[row][col],
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildToneButton(Map<String, dynamic> tone) {
-    final selected = tone['key'] == _estiloAtual;
-    final colors = tone['colors'] as List<Color>;
-    final enabled = !_analisando && !_loadingEstilo;
-    return Semantics(
-      selected: selected,
-      button: true,
-      enabled: enabled,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: enabled ? () => _gerarComEstilo(tone['key'] as String) : null,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
-            decoration: BoxDecoration(
-              color: selected ? colors.first.withOpacity(0.16) : _cardBg,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: selected ? colors.first : _cardBorder,
-                width: selected ? 1.5 : 1,
-              ),
-            ),
-            child: Row(
-              children: [
-                if (tone['key'] == 'flertar')
-                  const Text('❣️', style: TextStyle(fontSize: 16))
-                else if (tone['key'] == 'picante')
-                  const Text('😈', style: TextStyle(fontSize: 16))
-                else
-                  Icon(tone['icon'] as IconData, size: 17, color: colors.first),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      tone['label'] as String,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: _textPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 
   // ============================================================
   // SCAN / LOADING
@@ -883,100 +792,81 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
     );
   }
 
-  // Uma unica area de resposta, editavel, sem baloes de chat.
-  // As respostas anteriores permanecem apenas no historico interno
-  // para evitar repeticoes e preservar a compatibilidade com os chats salvos.
-  Widget _buildRespostas() {
-    if (_respostas.isEmpty) return const SizedBox.shrink();
-    const copyHints = <String, String>{
+  String _tapToCopyLabel(String lang) {
+    const labels = <String, String>{
       'pt': 'Toque para copiar',
       'en': 'Tap to copy',
       'de': 'Zum Kopieren tippen',
       'es': 'Toca para copiar',
-      'fr': 'Appuyez pour copier',
+      'fr': 'Appuie pour copier',
       'it': 'Tocca per copiare',
       'tr': 'Kopyalamak için dokun',
       'pl': 'Dotknij, aby skopiować',
-      'ru': 'Нажмите, чтобы скопировать',
+      'ru': 'Нажми, чтобы скопировать',
       'ar': 'اضغط للنسخ',
     };
+    return labels[lang] ?? labels['en']!;
+  }
+
+  Widget _buildRespostas() {
+    if (_respostas.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(child: TextButton(
-            onPressed: () async {
-              _respostas[0] = _replyController.text;
-              await _copiar(_replyController.text, 0);
-              await _saveGeneratedChat();
-            },
-            child: Text(copyHints[appLang.languageCode] ?? copyHints['en']!,
-              style: TextStyle(color: _dark ? Colors.white60 : Colors.black45, fontSize: 13)),
-          )),
-          Align(
-            alignment: Alignment.center,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
-              child: Container(
         key: _respostasIniciaisKey,
-        padding: const EdgeInsets.fromLTRB(16, 10, 10, 4),
-        decoration: BoxDecoration(
-          color: const Color(0xFF1688F7),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFF1688F7)),
-          boxShadow: [BoxShadow(
-            color: Colors.black.withOpacity(_dark ? 0.08 : 0.05),
-            blurRadius: 16,
-            offset: const Offset(0, 5),
-          )],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            TextField(
-              controller: _replyController,
-              focusNode: _replyFocus,
-              maxLines: null,
-              minLines: 1,
-              keyboardType: TextInputType.multiline,
-              textCapitalization: TextCapitalization.sentences,
-              style: TextStyle(color: Colors.white, fontSize: 16, height: 1.4),
-              decoration: const InputDecoration(
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.symmetric(vertical: 2),
-              ),
-              onChanged: (value) {
-                if (_respostas.isNotEmpty) _respostas[0] = value;
-              },
-              onEditingComplete: () { _saveGeneratedChat(); },
-              onTapOutside: (_) {
-                _replyFocus.unfocus();
-                _saveGeneratedChat();
-              },
-            ),
-            SizedBox(
-              height: 34,
-              child: IconButton(
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-              tooltip: appLang.languageCode == 'pt' ? 'Copiar resposta' : 'Copy reply',
-              onPressed: () async {
-                if (_respostas.isNotEmpty) {
-                  _respostas[0] = _replyController.text;
-                  await _copiar(_replyController.text, 0);
-                  await _saveGeneratedChat();
-                }
-              },
-              icon: const Icon(Icons.copy_rounded, color: Colors.white, size: 21),
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 24),
+            child: Text(
+              '👇 ${_tapToCopyLabel(appLang.languageCode)} 👇',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: _dark ? Colors.white : Colors.black,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
             ),
-          ],
-        ),
+          ),
+          ...List.generate(_respostas.length, (index) {
+          final text = _respostas[index];
+          return Align(
+            alignment: Alignment.center,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.84,
+                ),
+                child: Material(
+                  color: const Color(0xFFF2F2F2),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: const BorderSide(color: Colors.black, width: 1),
+                  ),
+                  child: InkWell(
+                    onTap: () => _copiar(text, index),
+                    borderRadius: BorderRadius.circular(20),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                      child: Text(
+                        text,
+                        style: const TextStyle(
+                          color: Colors.black,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-          ),
+          );
+        }),
         ],
       ),
     );
@@ -1016,7 +906,6 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
                 setState(() {
                   _erro = false;
                   _respostas = [];
-                  _replyController.clear();
                 });
 
                 _gerarDiferente();

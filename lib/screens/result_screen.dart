@@ -1,7 +1,5 @@
 import '../services/review_request_service.dart';
 import '../services/response_paywall_gate.dart';
-import '../services/tones/tone_registry.dart';
-import '../theme/tone_options.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/ai_service.dart';
@@ -24,7 +22,7 @@ class ResultScreen extends StatefulWidget {
     required this.replies,
     this.originalPrompt = "",
     this.ultimaMensagem = "",
-    this.style = "romantico",
+    this.style = "reply_combined",
     this.isDarkMode = false,
     this.savedChatId,
   });
@@ -44,7 +42,7 @@ class _ResultScreenState extends State<ResultScreen> {
       prompt: widget.originalPrompt, lastMessage: widget.ultimaMensagem,
       style: estiloAtual, replies: List.of(replies), updatedAt: DateTime.now()));
   }
-  String estiloAtual = "romantico";
+  String estiloAtual = "reply_combined";
   int? copiedIndex;
   String? _stock;
   Future<void>? _stockEmCurso;
@@ -61,7 +59,7 @@ class _ResultScreenState extends State<ResultScreen> {
   static const _accent = Color(0xFFFF2D55);
   static const _success = Color(0xFF34C759);
 
-  List<Map<String, dynamic>> _getEstilos(String lang) => toneOptions(lang);
+
 
   @override
   void initState() {
@@ -69,10 +67,7 @@ class _ResultScreenState extends State<ResultScreen> {
     _chatId = widget.savedChatId ?? DateTime.now().microsecondsSinceEpoch.toString();
     replies = widget.savedChatId == null ? widget.replies.take(1).toList() : List.of(widget.replies);
     WidgetsBinding.instance.addPostFrameCallback((_) => _prepararStock());
-    final normalizedStyle = ToneRegistry.normalize(widget.style);
-    estiloAtual = toneOptions('pt').any((tone) => tone['key'] == normalizedStyle)
-        ? normalizedStyle
-        : 'romantico';
+    estiloAtual = 'reply_combined';
     if (widget.savedChatId == null) {
       _saveChat();
       if (replies.isNotEmpty) ReviewRequestService.onMessageDisplayed();
@@ -163,7 +158,7 @@ class _ResultScreenState extends State<ResultScreen> {
     return ValueListenableBuilder(
       valueListenable: appLangNotifier,
       builder: (context, lang, _) {
-        final estilos = _getEstilos(lang.languageCode);
+
         return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
@@ -187,70 +182,6 @@ class _ResultScreenState extends State<ResultScreen> {
         child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Painel lateral de tom — cards verticais iguais à home
-          SizedBox(
-            width: 90,
-            child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(10, 4, 6, 20),
-              itemCount: estilos.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 6),
-              itemBuilder: (context, i) {
-                final e = estilos[i];
-                final ativo = e["key"] == estiloAtual;
-                final colors = e["colors"] as List<Color>;
-                return GestureDetector(
-                  onTap: () => _gerar(e["key"]),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-                    decoration: BoxDecoration(
-                      color: ativo ? null : _cardBg,
-                      gradient: ativo ? LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [colors[0].withOpacity(0.18), colors[1].withOpacity(0.10)],
-                      ) : null,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: ativo ? colors[0].withOpacity(0.5) : _cardBorder,
-                        width: ativo ? 1.5 : 1,
-                      ),
-                      boxShadow: _dark ? [] : [
-                        BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: const Offset(0, 2)),
-                      ],
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 30, height: 30,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [BoxShadow(color: (e["shadow"] as Color).withOpacity(ativo ? 0.45 : 0.25), blurRadius: 8, offset: const Offset(0, 3))],
-                          ),
-                          child: e["key"] == 'flertar'
-                      ? const Center(child: Text('❣️', style: TextStyle(fontSize: 17)))
-                      : Icon(e["icon"] as IconData, color: Colors.white, size: 18),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          e["label"],
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: ativo ? FontWeight.w700 : FontWeight.w500,
-                            color: _textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-
           // Lista de respostas
           Expanded(
             child: loading
@@ -277,11 +208,11 @@ class _ResultScreenState extends State<ResultScreen> {
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1677F2),
-                            borderRadius: BorderRadius.circular(18),
+                            color: const Color(0xFFF2F2F2),
+                            borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: isCopied ? _success.withOpacity(0.4) : _cardBorder,
-                              width: isCopied ? 1.5 : 1,
+                              color: Colors.black,
+                              width: 1,
                             ),
                             boxShadow: _dark ? [] : [
                               BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 3)),
@@ -292,7 +223,7 @@ class _ResultScreenState extends State<ResultScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(replies[index],
-                                  style: TextStyle(color: Colors.white, fontSize: 14, height: 1.5, fontWeight: FontWeight.w400)),
+                                  style: TextStyle(color: Colors.black, fontSize: 14, height: 1.5, fontWeight: FontWeight.w400)),
                               const SizedBox(height: 10),
                               Align(
                                 alignment: Alignment.centerRight,
