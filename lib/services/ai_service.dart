@@ -148,7 +148,6 @@ class AIService {
     String? conversationId,
     String contexto = '',
     String orientacao = '',
-    void Function(String)? onAnalysis,
   }) {
     _checkedQuantity(quantidade);
     return _generate(
@@ -157,7 +156,6 @@ class AIService {
       quantity: modoRapido ? 1 : quantidade,
       recentResponses: recentResponses, conversationId: conversationId,
       base64Image: base64Image, includeChatContext: true, fastMode: modoRapido,
-      onAnalysis: onAnalysis,
     );
   }
 
@@ -251,7 +249,6 @@ class AIService {
     String? base64Image,
     bool includeChatContext = false,
     bool fastMode = false,
-    void Function(String)? onAnalysis,
     Map<String, dynamic> extraData = const {},
   }) async {
     _checkedQuantity(quantity);
@@ -289,16 +286,6 @@ class AIService {
         }
         accepted.add(line);
         if (accepted.length == quantity) {
-          if (onAnalysis != null) {
-            try {
-              final chat = (jsonDecode(raw) as Map)['chat'] as Map;
-              final intent = chat['intent']?.toString().trim() ?? '';
-              final prior = chat['prior_context']?.toString().trim() ?? '';
-              if (chat['readable'] == true && chat['speaker_confident'] == true) {
-                onAnalysis([intent, prior].where((v) => v.isNotEmpty).toSet().join(' '));
-              }
-            } catch (_) { /* Analysis is optional. */ }
-          }
           _remember(scope, accepted);
           return accepted;
         }

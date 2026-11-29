@@ -33,7 +33,6 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   String _erroMsg = '';
 
   List<String> _respostas = [];
-  String _analysis = '';
   String _savedChatId = DateTime.now().microsecondsSinceEpoch.toString();
 
   Future<void> _saveGeneratedChat() async {
@@ -44,7 +43,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
       kind: 'reply',
       title: ChatHistoryService.automaticTitle(_respostas.last, 'Responder conversa'),
       imagePath: imagePath,
-      prompt: _analysis,
+      prompt: '',
       lastMessage: '',
       style: _estiloAtual,
       replies: List<String>.from(_respostas),
@@ -61,7 +60,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   final GlobalKey _respostasIniciaisKey = GlobalKey();
 
   void _revelarRespostasIniciais() {
-    if (_respostas.length <= 1 || _respostas.length > 2) return;
+    if (_respostas.isEmpty || _respostas.length > 2) return;
     final versao = _versao;
     final quantidade = _respostas.length;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -96,7 +95,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
 
   bool get _dark => isDarkModeNotifier.value;
 
-  Color get _bg => _dark ? const Color(0xFF0A0A10) : (_respostas.isNotEmpty ? Colors.white : const Color(0xFFEDE4F3));
+  Color get _bg => _dark ? const Color(0xFF0A0A10) : const Color(0xFFEDE4F3);
 
   Color get _cardBg =>
       _dark ? Colors.white.withOpacity(0.06) : Colors.white.withOpacity(0.85);
@@ -157,7 +156,6 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
       _imagem = base64 == null ? null : image;
       _base64Image = base64;
       _respostas = List<String>.from(chat.replies);
-      _analysis = chat.prompt;
       _estiloAtual = chat.style;
       _analisando = false;
       _erro = false;
@@ -190,7 +188,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
     _stockEmCurso = null;
   }
 
-  Future<String?> _pedirUma(String imagem, String estilo, String idioma, {String orientacao = '', void Function(String)? onAnalysis}) async {
+  Future<String?> _pedirUma(String imagem, String estilo, String idioma, {String orientacao = ''}) async {
     final lista = await AIService.gerarRespostaDeImagem(
       imagem,
       estilo,
@@ -198,7 +196,6 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
       quantidade: 1,
       modoRapido: true,
       orientacao: orientacao,
-      onAnalysis: onAnalysis,
       recentResponses: _respostas.take(24).toList().reversed.toList(),
     );
     for (final texto in lista) {
@@ -248,14 +245,11 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
         _analisando = true;
         _erro = false;
         _respostas = [];
-        _analysis = '';
       });
-      String analysis = '';
       final resposta = await _pedirUma(
         base64,
         _estiloAtual,
         appLang.languageCode,
-        onAnalysis: (value) => analysis = value,
       );
       if (!mounted || versao != _versao) return;
       var respostaFinal = resposta;
@@ -267,12 +261,11 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
         if (direction == null) { Navigator.of(context).maybePop(); return; }
         if (direction.isNotEmpty) {
           respostaFinal = await _pedirUma(base64, _estiloAtual, appLang.languageCode,
-            orientacao: direction, onAnalysis: (value) => analysis = value);
+            orientacao: direction);
         }
       }
       if (!mounted || versao != _versao) return;
       setState(() {
-        _analysis = analysis;
         _respostas = respostaFinal == null ? [] : [respostaFinal];
         _analisando = false;
       });
@@ -494,6 +487,14 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
               ),
             ),
             actions: [
+              if (_respostas.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: _premiumHeaderIcon(
+                    Icons.refresh_rounded,
+                    _loadingEstilo ? null : _gerarDiferente,
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.only(right: 14),
                 child: _premiumHeaderIcon(
@@ -527,8 +528,8 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   // ============================================================
 
   Widget _buildBody(List<Map<String, dynamic>> estilos) {
-    return Container(
-      color: _bg,
+    return BackgroundBlobs(
+      isDark: _dark,
       child: Column(
         children: [
           Expanded(
@@ -538,20 +539,15 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
               children: [
                 if (_imagem != null)
                   _buildImagePreview(
-                    height: MediaQuery.sizeOf(context).height * (_respostas.isEmpty ? 0.665 : 0.32),
+                    height: MediaQuery.sizeOf(context).height * 0.665,
                   ),
                 if (_analisando) _buildScanOverlay(),
-                if (!_analisando && _respostas.isNotEmpty) ...[
-                  _buildAnalysisCard(),
-                  const SizedBox(height: 12),
-                  Text(_resultLabel(false), textAlign: TextAlign.center, style: TextStyle(color: _textPrimary, fontWeight: FontWeight.w500)),
-                  _buildRespostas(),
-                ],
+                if (!_analisando) _buildRespostas(),
               ],
             ),
           ),
           if (_imagem != null && !_analisando) ...[
-
+            _buildEstilosBar(estilos),
             Padding(
               padding: EdgeInsets.fromLTRB(
                 16,
@@ -613,7 +609,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
           width: double.infinity,
 
           margin: EdgeInsets.symmetric(
-            horizontal: MediaQuery.sizeOf(context).width * (_respostas.isEmpty ? 0.15 : 0.23),
+            horizontal: MediaQuery.sizeOf(context).width * 0.15,
           ),
 
           decoration: BoxDecoration(
@@ -861,32 +857,6 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
     );
   }
 
-  String _resultLabel(bool analysis) {
-    const labels = <String, List<String>>{
-      'pt': ['Análise da IA', '👇 Toque para copiar 👇'],
-      'en': ['AI analysis', '👇 Tap to copy 👇'],
-      'de': ['KI-Analyse', '👇 Zum Kopieren tippen 👇'],
-      'es': ['Análisis de IA', '👇 Toca para copiar 👇'],
-      'fr': ['Analyse IA', '👇 Appuie pour copier 👇'],
-      'it': ['Analisi IA', '👇 Tocca per copiare 👇'],
-      'tr': ['Yapay zekâ analizi', '👇 Kopyalamak için dokun 👇'],
-      'pl': ['Analiza AI', '👇 Dotknij, aby skopiować 👇'],
-      'ru': ['Анализ ИИ', '👇 Нажми, чтобы скопировать 👇'],
-      'ar': ['تحليل الذكاء الاصطناعي', '👇 اضغط للنسخ 👇'],
-    };
-    return (labels[appLang.languageCode] ?? labels['en']!)[analysis ? 0 : 1];
-  }
-
-  Widget _buildAnalysisCard() {
-    if (_analysis.trim().isEmpty) return const SizedBox.shrink();
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: const Color(0xFFF5F5F5), borderRadius: BorderRadius.circular(16)),
-      child: Text(_analysis, style: const TextStyle(color: Color(0xFF333333), fontSize: 17, height: 1.4)),
-    );
-  }
-
   Widget _buildRespostas() {
     if (_respostas.isEmpty) return const SizedBox.shrink();
     return Padding(
@@ -904,11 +874,11 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
                   maxWidth: MediaQuery.sizeOf(context).width * 0.84,
                 ),
                 child: Material(
-                  color: const Color(0xFFF2F2F2),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Colors.black)),
+                  color: const Color(0xFF1677F2),
+                  borderRadius: BorderRadius.circular(24),
                   child: InkWell(
                     onTap: () => _copiar(text, index),
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(24),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
@@ -917,9 +887,9 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
                       child: Text(
                         text,
                         style: const TextStyle(
-                          color: Colors.black,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w400,
                           height: 1.35,
                         ),
                       ),
