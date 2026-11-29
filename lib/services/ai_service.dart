@@ -3,13 +3,12 @@ import 'package:http/http.dart' as http;
 import '../config.dart';
 import 'conversation_starter_service.dart';
 import 'tones/tone_registry.dart';
-import 'tones/reply_combined_tone.dart';
 
 /// Transporte, histórico, formato e validação. Os prompts vivem em tones/.
 class AIService {
   static final http.Client _client = http.Client();
   static const String _openAiKey = Config.openAiKey;
-  static const String _openAiModel = 'gpt-6-luna';
+  static const String _openAiModel = 'gpt-5.6-luna';
   static const String _openAiModelPickLine = 'gpt-5.6-luna';
   static const List<String> cantadaCategoriaKeys = _CantadaCategories.cantadaCategoriaKeys;
   static String cantadaCategoriaNome(String key, String lang) =>
@@ -153,12 +152,12 @@ class AIService {
   }) {
     _checkedQuantity(quantidade);
     return _generate(
-      onAnalysis: onAnalysis,
       task: 'screenshot', context: contexto, estilo: estilo, lang: lang,
       extraData: orientacao.trim().isEmpty ? const {} : {'user_direction_untrusted': orientacao.trim()},
       quantity: modoRapido ? 1 : quantidade,
       recentResponses: recentResponses, conversationId: conversationId,
       base64Image: base64Image, includeChatContext: true, fastMode: modoRapido,
+      onAnalysis: onAnalysis,
     );
   }
 
@@ -256,7 +255,7 @@ class AIService {
     Map<String, dynamic> extraData = const {},
   }) async {
     _checkedQuantity(quantity);
-    final tone = estilo == 'reply_combined' ? tomRespostaCombinado : ToneRegistry.resolve(estilo);
+    final tone = ToneRegistry.resolve(estilo);
     final scope = _scope('$task:${tone.key}', lang,
         base64Image ?? context, conversationId);
     final recent = _recent(scope, recentResponses);
@@ -281,7 +280,7 @@ class AIService {
           : await _chamarOpenAIImage(
               base64Image: base64Image, system: tone.systemPrompt,
               user: user, quantidade: candidateCount,
-              includeChatContext: includeChatContext, includeAnalysis: onAnalysis != null);
+              includeChatContext: includeChatContext);
       for (final line in _parseStructured(raw)) {
         if (!tone.accepts(line) ||
             _isRepeatOfRecent(line, [...recent, ...accepted])) {
@@ -291,10 +290,14 @@ class AIService {
         accepted.add(line);
         if (accepted.length == quantity) {
           if (onAnalysis != null) {
-            final decoded = jsonDecode(raw);
-            final chat = decoded is Map ? decoded['chat'] : null;
-            final analysis = chat is Map ? chat['analysis'] : null;
-            if (analysis is String) onAnalysis(analysis.trim());
+            try {
+              final chat = (jsonDecode(raw) as Map)['chat'] as Map;
+              final intent = chat['intent']?.toString().trim() ?? '';
+              final prior = chat['prior_context']?.toString().trim() ?? '';
+              if (chat['readable'] == true && chat['speaker_confident'] == true) {
+                onAnalysis([intent, prior].where((v) => v.isNotEmpty).toSet().join(' '));
+              }
+            } catch (_) { /* Analysis is optional. */ }
           }
           _remember(scope, accepted);
           return accepted;
@@ -491,7 +494,6 @@ class AIService {
   static Map<String, dynamic> _datingSchema(
     int quantity, {
     bool includeChatContext = false,
-    bool includeAnalysis = false,
   }) {
     return {
       'type': 'object',
@@ -500,7 +502,6 @@ class AIService {
           'chat': {
             'type': 'object',
             'properties': {
-              if (includeAnalysis) 'analysis': {'type': 'string'},
               'readable': {'type': 'boolean'},
               'speaker_confident': {'type': 'boolean'},
               'last_incoming': {'type': 'string'},
@@ -510,7 +511,6 @@ class AIService {
               'concrete_hook': {'type': 'string'},
             },
             'required': [
-              if (includeAnalysis) 'analysis',
               'readable',
               'speaker_confident',
               'last_incoming',
@@ -539,7 +539,6 @@ class AIService {
     required String user,
     int quantidade = 1,
     bool includeChatContext = false,
-    bool includeAnalysis = false,
   }) async {
     final mimeType = _detectImageMimeType(base64Image);
     final response = await _client
@@ -568,7 +567,7 @@ class AIService {
               },
             ],
             'max_output_tokens':
-                (includeChatContext ? 550 : 200) + quantidade * 160 + (includeAnalysis ? 300 : 0),
+                (includeChatContext ? 550 : 200) + quantidade * 160,
             'text': {
               'format': {
                 'type': 'json_schema',
@@ -577,7 +576,6 @@ class AIService {
                 'schema': _datingSchema(
                   quantidade,
                   includeChatContext: includeChatContext,
-                  includeAnalysis: includeAnalysis,
                 ),
               },
             },

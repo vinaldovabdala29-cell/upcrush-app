@@ -1,5 +1,6 @@
 import 'locked_reply_preview_screen.dart';
 import '../services/response_paywall_gate.dart';
+import '../theme/tone_options.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -60,7 +61,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   final GlobalKey _respostasIniciaisKey = GlobalKey();
 
   void _revelarRespostasIniciais() {
-    if (_respostas.isEmpty || _respostas.length > 2) return;
+    if (_respostas.length <= 1 || _respostas.length > 2) return;
     final versao = _versao;
     final quantidade = _respostas.length;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -80,7 +81,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
 
   final ScrollController _respostasScrollController = ScrollController();
 
-  String _estiloAtual = 'reply_combined';
+  String _estiloAtual = 'natural';
 
   bool _loadingEstilo = false;
   String? _stock;
@@ -95,7 +96,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
 
   bool get _dark => isDarkModeNotifier.value;
 
-  Color get _bg => _dark ? const Color(0xFF0A0A10) : const Color(0xFFEDE4F3);
+  Color get _bg => _dark ? const Color(0xFF0A0A10) : (_respostas.isNotEmpty ? Colors.white : const Color(0xFFEDE4F3));
 
   Color get _cardBg =>
       _dark ? Colors.white.withOpacity(0.06) : Colors.white.withOpacity(0.85);
@@ -111,7 +112,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   // ESTILOS
   // ============================================================
 
-
+  List<Map<String, dynamic>> _getEstilos(String lang) => toneOptions(lang);
 
   // ============================================================
   // INIT
@@ -157,7 +158,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
       _base64Image = base64;
       _respostas = List<String>.from(chat.replies);
       _analysis = chat.prompt;
-      _estiloAtual = 'reply_combined';
+      _estiloAtual = chat.style;
       _analisando = false;
       _erro = false;
     });
@@ -228,7 +229,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
     try {
       final img = await picker.pickImage(
         source: ImageSource.gallery,
-        imageQuality: 90,
+        imageQuality: 60,
       );
       if (img == null) {
         if (mounted) Navigator.pop(context);
@@ -239,7 +240,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
       _invalidarStock();
       final versao = _versao;
       setState(() {
-        _estiloAtual = 'reply_combined';
+        _estiloAtual = 'natural';
         _loadingEstilo = false;
         _savedChatId = DateTime.now().microsecondsSinceEpoch.toString();
         _imagem = File(img.path);
@@ -271,8 +272,8 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
       }
       if (!mounted || versao != _versao) return;
       setState(() {
-        _respostas = respostaFinal == null ? [] : [respostaFinal];
         _analysis = analysis;
+        _respostas = respostaFinal == null ? [] : [respostaFinal];
         _analisando = false;
       });
       _revelarRespostasIniciais();
@@ -324,6 +325,15 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   // ============================================================
   // GERAR COM ESTILO
   // ============================================================
+
+  Future<void> _gerarComEstilo(String estilo) async {
+    if (_base64Image == null || _analisando || _loadingEstilo) return;
+    if (_estiloAtual != estilo) {
+      _invalidarStock();
+      setState(() => _estiloAtual = estilo);
+    }
+    await _gerarDiferente();
+  }
 
   Future<void> _gerarDiferente() async {
     if (_base64Image == null || _analisando || _loadingEstilo) return;
@@ -453,7 +463,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
     return ValueListenableBuilder(
       valueListenable: appLangNotifier,
       builder: (_, lang, __) {
-
+        final estilos = _getEstilos(lang.languageCode);
 
         return Scaffold(
           backgroundColor: _bg,
@@ -506,7 +516,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
 
           body: _erro && _respostas.isEmpty
               ? _buildErro()
-              : _buildBody(),
+              : _buildBody(estilos),
         );
       },
     );
@@ -516,9 +526,9 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   // BODY
   // ============================================================
 
-  Widget _buildBody() {
-    return BackgroundBlobs(
-      isDark: _dark,
+  Widget _buildBody(List<Map<String, dynamic>> estilos) {
+    return Container(
+      color: _bg,
       child: Column(
         children: [
           Expanded(
@@ -526,18 +536,22 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
               controller: _respostasScrollController,
               padding: EdgeInsets.zero,
               children: [
-                if (_imagem != null && _respostas.isNotEmpty && !_analisando)
-                  _buildAnalysisPreview()
-                else if (_imagem != null)
+                if (_imagem != null)
                   _buildImagePreview(
-                    height: MediaQuery.sizeOf(context).height * 0.64,
+                    height: MediaQuery.sizeOf(context).height * (_respostas.isEmpty ? 0.665 : 0.32),
                   ),
                 if (_analisando) _buildScanOverlay(),
-                if (!_analisando) _buildRespostas(),
+                if (!_analisando && _respostas.isNotEmpty) ...[
+                  _buildAnalysisCard(),
+                  const SizedBox(height: 12),
+                  Text(_resultLabel(false), textAlign: TextAlign.center, style: TextStyle(color: _textPrimary, fontWeight: FontWeight.w500)),
+                  _buildRespostas(),
+                ],
               ],
             ),
           ),
           if (_imagem != null && !_analisando) ...[
+
             Padding(
               padding: EdgeInsets.fromLTRB(
                 16,
@@ -589,43 +603,6 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   // A imagem original continua a ser enviada integralmente à IA.
   // ============================================================
 
-  Widget _buildAnalysisPreview() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: GestureDetector(
-              onTap: () => showDialog<void>(context: context, builder: (_) => Dialog(
-                child: InteractiveViewer(child: Image.file(_imagem!, fit: BoxFit.contain)),
-              )),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: SizedBox(width: 175, height: 200, child: _buildBottomAnchoredImage()),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: _dark ? const Color(0xFF25252D) : const Color(0xFFF5F5F5),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_analysis.isEmpty ? '—' : _analysis,
-                  style: TextStyle(color: _textPrimary, fontSize: 17, height: 1.4)),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildImagePreview({required double height}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -636,7 +613,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
           width: double.infinity,
 
           margin: EdgeInsets.symmetric(
-            horizontal: MediaQuery.sizeOf(context).width * 0.15,
+            horizontal: MediaQuery.sizeOf(context).width * (_respostas.isEmpty ? 0.15 : 0.23),
           ),
 
           decoration: BoxDecoration(
@@ -707,6 +684,98 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   // ============================================================
   // ESTILOS BAR
   // ============================================================
+
+  Widget _buildEstilosBar(List<Map<String, dynamic>> estilos) {
+    const rows = [
+      ['natural'],
+      ['flertar', 'romantico', 'picante'],
+      ['engraçado', 'misterioso', 'toxico'],
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var row = 0; row < rows.length; row++) ...[
+            if (row > 0) const SizedBox(height: 6),
+            Row(
+              children: [
+                for (var col = 0; col < rows[row].length; col++) ...[
+                  if (col > 0) const SizedBox(width: 6),
+                  Expanded(
+                    child: _buildToneButton(
+                      estilos.firstWhere(
+                        (tone) => tone['key'] == rows[row][col],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildToneButton(Map<String, dynamic> tone) {
+    final selected = tone['key'] == _estiloAtual;
+    final colors = tone['colors'] as List<Color>;
+    final enabled = !_analisando && !_loadingEstilo;
+    return Semantics(
+      selected: selected,
+      button: true,
+      enabled: enabled,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: enabled ? () => _gerarComEstilo(tone['key'] as String) : null,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+            decoration: BoxDecoration(
+              color: selected ? colors.first.withOpacity(0.16) : _cardBg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected ? colors.first : _cardBorder,
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                if (tone['key'] == 'flertar')
+                  const Text('❣️', style: TextStyle(fontSize: 16))
+                else if (tone['key'] == 'picante')
+                  const Text('😈', style: TextStyle(fontSize: 16))
+                else
+                  Icon(tone['icon'] as IconData, size: 17, color: colors.first),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      tone['label'] as String,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: _textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   // ============================================================
   // SCAN / LOADING
@@ -792,20 +861,30 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
     );
   }
 
-  String _tapToCopyLabel(String lang) {
-    const labels = <String, String>{
-      'pt': 'Toque para copiar',
-      'en': 'Tap to copy',
-      'de': 'Zum Kopieren tippen',
-      'es': 'Toca para copiar',
-      'fr': 'Appuie pour copier',
-      'it': 'Tocca per copiare',
-      'tr': 'Kopyalamak için dokun',
-      'pl': 'Dotknij, aby skopiować',
-      'ru': 'Нажми, чтобы скопировать',
-      'ar': 'اضغط للنسخ',
+  String _resultLabel(bool analysis) {
+    const labels = <String, List<String>>{
+      'pt': ['Análise da IA', '👇 Toque para copiar 👇'],
+      'en': ['AI analysis', '👇 Tap to copy 👇'],
+      'de': ['KI-Analyse', '👇 Zum Kopieren tippen 👇'],
+      'es': ['Análisis de IA', '👇 Toca para copiar 👇'],
+      'fr': ['Analyse IA', '👇 Appuie pour copier 👇'],
+      'it': ['Analisi IA', '👇 Tocca per copiare 👇'],
+      'tr': ['Yapay zekâ analizi', '👇 Kopyalamak için dokun 👇'],
+      'pl': ['Analiza AI', '👇 Dotknij, aby skopiować 👇'],
+      'ru': ['Анализ ИИ', '👇 Нажми, чтобы скопировать 👇'],
+      'ar': ['تحليل الذكاء الاصطناعي', '👇 اضغط للنسخ 👇'],
     };
-    return labels[lang] ?? labels['en']!;
+    return (labels[appLang.languageCode] ?? labels['en']!)[analysis ? 0 : 1];
+  }
+
+  Widget _buildAnalysisCard() {
+    if (_analysis.trim().isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: const Color(0xFFF5F5F5), borderRadius: BorderRadius.circular(16)),
+      child: Text(_analysis, style: const TextStyle(color: Color(0xFF333333), fontSize: 17, height: 1.4)),
+    );
   }
 
   Widget _buildRespostas() {
@@ -814,20 +893,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Column(
         key: _respostasIniciaisKey,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 24),
-            child: Text(
-              '👇 ${_tapToCopyLabel(appLang.languageCode)} 👇',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: _dark ? Colors.white : Colors.black,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          ...List.generate(_respostas.length, (index) {
+        children: List.generate(_respostas.length, (index) {
           final text = _respostas[index];
           return Align(
             alignment: Alignment.center,
@@ -839,10 +905,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
                 ),
                 child: Material(
                   color: const Color(0xFFF2F2F2),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    side: const BorderSide(color: Colors.black, width: 1),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Colors.black)),
                   child: InkWell(
                     onTap: () => _copiar(text, index),
                     borderRadius: BorderRadius.circular(20),
@@ -867,7 +930,6 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
             ),
           );
         }),
-        ],
       ),
     );
   }
