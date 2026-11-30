@@ -80,7 +80,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
 
   final ScrollController _respostasScrollController = ScrollController();
 
-  String _estiloAtual = 'natural';
+  String _estiloAtual = 'flertar';
 
   bool _loadingEstilo = false;
   String? _stock;
@@ -237,7 +237,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
       _invalidarStock();
       final versao = _versao;
       setState(() {
-        _estiloAtual = 'natural';
+        _estiloAtual = 'flertar';
         _loadingEstilo = false;
         _savedChatId = DateTime.now().microsecondsSinceEpoch.toString();
         _imagem = File(img.path);
@@ -683,7 +683,6 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
 
   Widget _buildEstilosBar(List<Map<String, dynamic>> estilos) {
     const rows = [
-      ['natural'],
       ['flertar', 'romantico', 'picante'],
       ['engraçado', 'misterioso', 'toxico'],
     ];
