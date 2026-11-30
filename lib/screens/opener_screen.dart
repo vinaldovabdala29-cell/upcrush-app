@@ -25,6 +25,7 @@ class _OpenerScreenState extends State<OpenerScreen>
   File? _imagem;
   String? _base64Image;
   bool _analisando = false;
+  bool _escolhendoTom = false;
   bool _erro = false;
   String _erroMsg = '';
   List<String> _respostas = [];
@@ -223,25 +224,48 @@ class _OpenerScreenState extends State<OpenerScreen>
       final base64 = base64Encode(await File(img.path).readAsBytes());
       if (!mounted) return;
       _invalidarStock();
-      final versao = _versao;
       setState(() {
+        _escolhendoTom = true;
         _estiloAtual = 'flertar';
         _loadingEstilo = false;
         _savedChatId = DateTime.now().microsecondsSinceEpoch.toString();
         _imagem = File(img.path);
         _base64Image = base64;
         _scanStartedAt = _scanController.lastElapsedDuration ?? Duration.zero;
-        _analisando = true;
+        _analisando = false;
         _erro = false;
         _respostas = [];
         _historicoRespostas.clear();
       });
+    } catch (_) {
+      if (mounted) setState(() {
+        _analisando = false;
+        _erro = true;
+        _erroMsg = _erroMsgLocal(appLang.languageCode);
+      });
+    }
+  }
+
+  Future<void> _gerarInicial(String estilo) async {
+    if (_base64Image == null || _analisando || _consumindo) return;
+    _invalidarStock();
+    final versao = _versao;
+    final base64 = _base64Image!;
+    setState(() {
+      _estiloAtual = estilo;
+      _escolhendoTom = false;
+      _analisando = true;
+      _erro = false;
+      _scanStartedAt = _scanController.lastElapsedDuration ?? Duration.zero;
+    });
+    try {
       final respostas = await _pedirUma(
         base64,
         _estiloAtual,
         appLang.languageCode,
       );
       if (!mounted || versao != _versao) return;
+      if (respostas.isEmpty) throw Exception('Resposta vazia');
       var respostasFinais = respostas;
       if (respostas.isNotEmpty && !await ResponsePaywallGate.allow(context, returnOnDismiss: false)) {
         if (!mounted) return;
@@ -255,6 +279,7 @@ class _OpenerScreenState extends State<OpenerScreen>
         }
       }
       if (!mounted || versao != _versao) return;
+      if (respostasFinais.isEmpty) throw Exception('Resposta vazia');
       setState(() {
         _respostas = respostasFinais.take(1).toList();
         _analisando = false;
@@ -272,13 +297,21 @@ class _OpenerScreenState extends State<OpenerScreen>
     }
   }
 
-  Future<void> _gerarComEstilo(String estilo) async {
-    if (_base64Image == null || _analisando || _consumindo) return;
-    if (estilo != _estiloAtual) {
+  Future<void> _gerarComEstilo(String estilo) => _gerarInicial(estilo);
+
+  void _voltar() {
+    if (!_escolhendoTom && _imagem != null && !_analisando && !_consumindo && widget.savedChat == null) {
       _invalidarStock();
-      setState(() => _estiloAtual = estilo);
+      setState(() {
+        _escolhendoTom = true;
+        _erro = false;
+        _respostas = [];
+        _historicoRespostas.clear();
+        _savedChatId = DateTime.now().microsecondsSinceEpoch.toString();
+      });
+    } else {
+      Navigator.pop(context);
     }
-    await _gerarDiferente();
   }
 
   Future<void> _gerarDiferente() async {
@@ -369,7 +402,7 @@ class _OpenerScreenState extends State<OpenerScreen>
                 color: _textPrimary,
                 size: 20,
               ),
-              onPressed: () => Navigator.pop(context),
+              onPressed: _voltar,
             ),
             title: Text(
               lang.openerTitle,
@@ -395,11 +428,12 @@ class _OpenerScreenState extends State<OpenerScreen>
                   color: _textSecondary,
                   size: 22,
                 ),
-                onPressed: _analisando
+                onPressed: (_analisando || _consumindo)
                     ? null
                     : () {
                         _invalidarStock();
                         setState(() {
+                          _escolhendoTom = false;
                           _imagem = null;
                           _base64Image = null;
                           _respostas = [];
@@ -428,9 +462,22 @@ class _OpenerScreenState extends State<OpenerScreen>
                 : _buildRespostas();
           }
 
-          // Keep exactly the same photo size both while scanning and after the
-          // result is ready. Only the result panel is hidden during analysis.
-          final photoHeight = constraints.maxHeight * 0.70;
+          if (_escolhendoTom) {
+            return SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    _buildImagePreview(height: math.max(100.0, constraints.maxHeight * 0.65)),
+                    const SizedBox(height: 12),
+                    _buildEstilosBar(estilos),
+                    const SizedBox(height: 16),
+                  ],
+                ),
+              ),
+            );
+          }
+          final photoHeight = constraints.maxHeight * 0.49;
           final isLoading = _analisando;
 
           return Stack(
@@ -457,7 +504,7 @@ class _OpenerScreenState extends State<OpenerScreen>
               // UpCrush panel overlapping the lower part of the photo.
               if (!isLoading)
                 Positioned(
-                  top: photoHeight * 0.72,
+                  top: photoHeight,
                   left: 0,
                   right: 0,
                   bottom: 0,
@@ -488,7 +535,6 @@ class _OpenerScreenState extends State<OpenerScreen>
                             borderRadius: BorderRadius.circular(99),
                           ),
                         ),
-                        _buildEstilosBar(estilos),
                         Expanded(child: _buildRespostas()),
                         if (_respostas.isNotEmpty)
                           Padding(
@@ -659,7 +705,7 @@ class _OpenerScreenState extends State<OpenerScreen>
   }
 
   Widget _buildToneButton(Map<String, dynamic> tone) {
-    final selected = tone['key'] == _estiloAtual;
+    final selected = !_escolhendoTom && tone['key'] == _estiloAtual;
     final colors = tone['colors'] as List<Color>;
     final enabled = !_analisando && !_loadingEstilo;
     return Semantics(
@@ -785,12 +831,19 @@ class _OpenerScreenState extends State<OpenerScreen>
     );
   }
 
+  String _tipLabel() {
+    const labels = {'pt': 'Dica', 'en': 'Tip', 'de': 'Tipp', 'fr': 'Conseil',
+      'es': 'Consejo', 'it': 'Consiglio', 'tr': 'İpucu', 'pl': 'Wskazówka',
+      'ru': 'Совет', 'ar': 'نصيحة'};
+    return labels[appLang.languageCode] ?? 'Tip';
+  }
+
   Widget _buildRespostas() {
     if (_respostas.isEmpty) return const SizedBox.shrink();
     return SingleChildScrollView(
       controller: _respostasScrollController,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
         child: Column(
           children: List.generate(_respostas.length, (index) {
             final text = _respostas[index];
@@ -802,28 +855,45 @@ class _OpenerScreenState extends State<OpenerScreen>
                   constraints: BoxConstraints(
                     maxWidth: MediaQuery.sizeOf(context).width * 0.84,
                   ),
-                  child: Material(
-                    color: const Color(0xFF1677F2),
-                    borderRadius: BorderRadius.circular(24),
-                    child: InkWell(
-                      onTap: () => _copiar(text, index),
-                      borderRadius: BorderRadius.circular(24),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 14,
-                        ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(left: 12, bottom: 4),
                         child: Text(
-                          text,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w400,
-                            height: 1.35,
+                          '${_tipLabel()} ${index + 1}',
+                          style: TextStyle(color: _textSecondary, fontSize: 13,
+                            fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      Material(
+                        color: const Color(0xFFF2F2F2),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                          side: const BorderSide(color: Colors.black, width: 1),
+                        ),
+                        child: InkWell(
+                          onTap: () => _copiar(text, index),
+                          borderRadius: BorderRadius.circular(20),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 14,
+                            ),
+                            child: Text(
+                              text,
+                              style: const TextStyle(
+                                color: Colors.black,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w600,
+                                height: 1.35,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),
@@ -861,7 +931,13 @@ class _OpenerScreenState extends State<OpenerScreen>
             ElevatedButton(
               onPressed: () {
                 setState(() => _erro = false);
-                _gerarDiferente();
+                if (_base64Image == null) {
+                  _processarImagem();
+                } else if (_respostas.isEmpty) {
+                  _gerarInicial(_estiloAtual);
+                } else {
+                  _gerarDiferente();
+                }
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: _accent,
