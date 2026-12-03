@@ -222,6 +222,8 @@ class _OpenerScreenState extends State<OpenerScreen>
     try {
       final img = await picker.pickImage(
         source: ImageSource.gallery,
+        maxWidth: Platform.isIOS ? 1280 : null,
+        maxHeight: Platform.isIOS ? 1280 : null,
         imageQuality: 25,
       );
       if (img == null) {

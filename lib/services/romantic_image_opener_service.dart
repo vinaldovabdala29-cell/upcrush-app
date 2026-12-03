@@ -319,11 +319,17 @@ Até 13 palavras é um máximo, não uma meta. Reescreva para caber; nunca corte
           'preserve the selected personality and required JSON output.',
     );
 
+    const generationTimeout = Duration(seconds: 45);
+    final elapsed = Stopwatch()..start();
+
     for (var attempt = 0; attempt < 2; attempt++) {
       final usesRomanticPrompt = selectedTone.key == 'flertar' || selectedTone.key == 'romantico';
       final openingApproach = usesRomanticPrompt
           ? _openerApproaches[_random.nextInt(_openerApproaches.length)]
           : 'personalizada';
+      final remaining = generationTimeout - elapsed.elapsed;
+      if (remaining <= Duration.zero) break;
+
       final response = await _httpClient.post(
         Uri.parse('https://api.openai.com/v1/responses'),
         headers: {
@@ -370,7 +376,7 @@ Até 13 palavras é um máximo, não uma meta. Reescreva para caber; nunca corte
             },
           }},
         }),
-      ).timeout(const Duration(seconds: 45));
+      ).timeout(remaining);
       if (response.statusCode != 200) {
         throw Exception('Romantic image opener API error ${response.statusCode}: ${response.body.length > 400 ? response.body.substring(0, 400) : response.body}');
       }

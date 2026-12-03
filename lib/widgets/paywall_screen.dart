@@ -22,7 +22,7 @@ class PaywallFlow extends StatefulWidget {
 
 class _PaywallFlowState extends State<PaywallFlow> {
   bool _loading = false;
-  String _price = '';
+  String? _price;
   bool? _eligibleForTrial;
   int _currentPhoto = 0;
   late Timer _timer;
@@ -46,7 +46,7 @@ class _PaywallFlowState extends State<PaywallFlow> {
     SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
     _pageController = PageController();
     RevenueCatService.getPrice().then((p) {
-      if (mounted) setState(() => _price = p);
+      if (mounted) setState(() => _price = p.trim());
     });
     // O RevenueCatService atual não expõe isEligibleForTrial().
     // Mantemos o paywall compilável e o texto de trial coerente com
@@ -144,12 +144,16 @@ class _PaywallFlowState extends State<PaywallFlow> {
     }
   }
 
-  String _trialLine(String l) {
-    // Preço fixo visual — não usa o valor devolvido pela API do
-    // RevenueCat, para evitar mostrar moeda errada (ex: dólar em
-    // vez de euro) consoante a região da conta do dispositivo.
-    final country = WidgetsBinding.instance.platformDispatcher.locale.countryCode?.toUpperCase();
-    final price = country == 'BR' ? 'R\$ 29,90' : '7,99 €';
+  String _trialLine(String l, String price) {
+    if (price.isEmpty) {
+      switch (l) {
+        case 'de': return 'Preis im Store ansehen';
+        case 'es': return 'Consulta el precio en la tienda';
+        case 'pt': return 'Veja o preço na loja';
+        default:   return 'See price in the store';
+      }
+    }
+
     final eligible = _eligibleForTrial ?? true;
 
     if (eligible) {
@@ -209,6 +213,7 @@ class _PaywallFlowState extends State<PaywallFlow> {
       valueListenable: appLangNotifier,
       builder: (_, lang, __) {
         final l = lang.languageCode;
+        final price = _price;
         final bottom = MediaQuery.of(context).padding.bottom;
 
         return Scaffold(
@@ -409,15 +414,16 @@ class _PaywallFlowState extends State<PaywallFlow> {
                       const SizedBox(height: 10),
 
                       // ── Trial line ────────────────────────────────────
-                      Text(
-                        _trialLine(l),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                      if (price != null && (price.isEmpty || _eligibleForTrial != null))
+                        Text(
+                          _trialLine(l, price),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
 
                       const SizedBox(height: 18),
 
