@@ -5,13 +5,13 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 import '../config.dart';
 
-/// Abertura por fotografia: preserva o tom e permite até 18 palavras só aqui.
+/// Abertura por fotografia: preserva o tom e permite até 13 palavras só aqui.
 class RomanticImageOpenerService {
   // Mantém o cliente durante a sessão para reutilizar ligações HTTP.
   static final http.Client _httpClient = http.Client();
 
   static const String _model = 'gpt-4.1';
-  static const int _openerMaxWords = 18;
+  static const int _openerMaxWords = 13;
   // Direção exclusiva de Inicie uma conversa; não altera os prompts dos tons.
   static const String _openerCreativeDirection = '''
 OPENER_IMAGE: START OR RESTART A CONVERSATION
@@ -19,7 +19,7 @@ Write ONE appealing message to start or restart a private conversation or react
 to a story. The recipient may be someone new or already known. Do not assume
 strangers, an established relationship or shared memories. No incoming message
 has been provided to answer. This feature-specific direction takes precedence over chat-only
-instructions. Keep the selected tone, language and safety boundaries.
+instructions. Keep the selected tone, language and safety boundaries. Use natural, age-neutral conversational language; do not target a particular generation or imitate youth slang.
 
 LOOK CORRECTLY BEFORE WRITING
 Separate the real person from clothing prints, fictional characters, background
@@ -37,13 +37,20 @@ For flirting or romantic tones, express unmistakable admiration in ordinary
 conversational language, then add an unexpected but understandable turn when it
 improves the message. It can be a playful question, a tender confession, obvious
 romantic exaggeration or a small imagined possibility. Two short sentences can
-make one message. Neither a question nor a joke is mandatory.
+make one message.
 A compliment should say what looks beautiful, suits them or caught your attention.
 Its continuation must connect logically to that thought and offer something
 pleasant or amusing to react to. Allow enthusiastic beauty compliments and bold,
 clearly playful superlatives; do not reduce every opener to timid observation.
 Adapt warmth, humor, restraint or directness to the selected personality. Do not
 turn a dry or mysterious tone into the same romantic joke as all the others.
+
+GIVE THEM A REASON TO REPLY
+Every opener should make the recipient want to reply. In most generations, end
+with one short, natural question that follows from the opener's idea or the
+available context and is easy and enjoyable to answer. Vary what you ask. Avoid
+generic follow-ups, rhetorical questions and requests for validation. Use a
+statement alone occasionally, when it already gives them a clear opening to reply.
 
 MAKE SENSE OUT LOUD
 Prefer a complete, clear thought over compressed cleverness. Every pronoun must
@@ -77,7 +84,7 @@ Return only the required JSON with exactly one complete opener.
   // Prompt independente para romance e flerte nesta funcionalidade.
   static const String _romanticOpenerPrompt = '''
 Escreva UMA cantada para abrir ou retomar uma conversa privada, no idioma solicitado.
-Retorne apenas o JSON exigido. Uma mensagem completa, com no máximo 18 palavras.
+Retorne apenas o JSON exigido. Uma mensagem completa, com no máximo 13 palavras.
 
 SITUAÇÃO
 Pode ser uma reação a story, uma aproximação ou uma mensagem para alguém já conhecido.
@@ -90,7 +97,7 @@ Fale diretamente com a destinatária, com romantismo, confiança e humor esperto
 Deixe claro o interesse sem anunciar que está paquerando nem explicar sua criatividade.
 No tom romantico, seja afetuoso, imaginativo e envolvente, com provocação carinhosa.
 No tom flertar, seja mais atrevido e brincalhão, mantendo admiração e leveza.
-Use palavras comuns e ritmo de conversa, sem cerimônia, pose de sedutor ou gírias forçadas.
+Use palavras comuns e ritmo de conversa, sem cerimônia, pose de sedutor ou gírias forçadas. Não direcione o estilo a uma geração específica nem imite gírias juvenis.
 Entregue uma cantada que aproxima, não apenas descrição, legenda, reflexão ou poema.
 
 FAÇA ELA SENTIR-SE APRECIADA
@@ -109,12 +116,12 @@ Valores, inteligência, bondade e gostos não são dedutíveis da foto. Pode mos
 que valoriza e gostaria de descobrir nela; não atribua qualidades sem informação.
 
 VONTADE DE CONTINUAR A CONVERSA
-Ofereça algo agradável para ela corresponder, brincar, discordar com humor ou desenvolver.
-Uma confissão atrevida, uma pergunta interessante, uma ideia de companhia, um convite
-concreto ou uma observação com final inesperado podem funcionar. Nenhum é obrigatório.
-Perguntas sobre preferências ou interesse podem ser flerte; evite entrevistas, testes
-emocionais e pedidos mecânicos de validação. Não termine tudo com uma pergunta.
-Uma afirmação pode deixar espaço para resposta sem exigir nada da destinatária.
+Toda abertura deve dar vontade de responder. Na maioria das mensagens, termine com
+uma pergunta curta, natural e fácil de responder, ligada ao que acabou de dizer
+ou ao contexto disponível. Varie o assunto e dê espaço para ela opinar, contar
+algo ou entrar na brincadeira. Evite perguntas genéricas, retóricas, entrevistas,
+testes emocionais e pedidos de validação. De vez em quando, use só uma afirmação
+quando ela já der um gancho claro para a destinatária responder.
 As cantadas espontâneas também podem nascer de desejos e situações cotidianas imaginadas,
 sem mencionar a foto nem depender de elogio físico. Não descreva um encontro como ocorrido.
 
@@ -125,7 +132,7 @@ Não invente citações, opiniões de artistas ou fatos históricos para sustent
 O humor pode nascer de um exagero, uma confissão ou uma mudança de perspectiva.
 Uma provocação sobre o efeito que ela causa pode ser afetuosa, sem rótulos hostis.
 A surpresa deve fazer sentido: não junte palavras bonitas sem uma ideia coerente.
-O elogio não precisa sempre vir primeiro; a pergunta e a metáfora não são obrigatórias.
+Varie a posição do elogio e use metáforas quando combinarem com a ideia.
 
 VARIEDADE REAL
 Use as referências abaixo para aprender o estilo, sem banco de respostas nem sequência obrigatória.
@@ -140,7 +147,7 @@ REFERÊNCIAS DE ESTILO
 Os exemplos seguintes indicam a energia desejada, não respostas para copiar ou sortear.
 Aprenda a admiração, a intenção, o humor e a surpresa; crie ideias novas para o contexto.
 Não transforme o início ou o final de nenhum exemplo em molde recorrente.
-Algumas referências excedem 18 palavras: a saída continua limitada a 18 palavras,
+Algumas referências excedem 13 palavras: a saída continua limitada a 13 palavras,
 com uma ideia completa. Os exemplos não autorizam inventar detalhes visuais, memórias,
 reciprocidade, ações passadas ou citações reais. Referências a música e visitas a stories
 só descrevem fatos quando informados; sem contexto, explore desejos ou possibilidades.
@@ -188,7 +195,7 @@ REVISÃO
 Confira se há intenção de aproximação, apreciação pessoal e uma ideia compreensível.
 Se soar ensaiada, impessoal ou repetida, refaça a ideia, não apenas as palavras.
 Uma ou duas frases completas, sem rótulos, explicações, dois-pontos ou ponto e vírgula.
-Até 18 palavras é um máximo, não uma meta. Reescreva para caber; nunca corte a frase.
+Até 13 palavras é um máximo, não uma meta. Reescreva para caber; nunca corte a frase.
 ''';
   // Escolhe a abordagem, nunca uma frase ou um assunto obrigatório.
   static final Random _random = Random();

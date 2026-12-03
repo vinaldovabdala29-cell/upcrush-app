@@ -22,6 +22,8 @@ class OpenerScreen extends StatefulWidget {
 
 class _OpenerScreenState extends State<OpenerScreen>
     with TickerProviderStateMixin {
+  static const _limiteRespostas = 4;
+
   File? _imagem;
   String? _base64Image;
   bool _analisando = false;
@@ -30,28 +32,29 @@ class _OpenerScreenState extends State<OpenerScreen>
   String _erroMsg = '';
   List<String> _respostas = [];
   String _savedChatId = DateTime.now().microsecondsSinceEpoch.toString();
+  String? _savedChatTitle;
 
   Future<void> _saveGeneratedChat() async {
     if (_respostas.isEmpty) return;
-    final imagePath = await ChatHistoryService.persistImage(_imagem, _savedChatId) ?? widget.savedChat?.imagePath;
+    final id = _savedChatId;
+    final title = _savedChatTitle ??=
+        ChatHistoryService.automaticTitle(_respostas.last, 'Iniciar conversa');
+    final style = _estiloAtual;
+    final replies = List<String>.from(_respostas);
+    final imagePath = await ChatHistoryService.persistImage(_imagem, id) ?? widget.savedChat?.imagePath;
     await ChatHistoryService.save(SavedChat(
-      id: _savedChatId,
+      id: id,
       kind: 'opener',
-      title: ChatHistoryService.automaticTitle(_respostas.last, 'Iniciar conversa'),
+      title: title,
       imagePath: imagePath,
       prompt: '',
       lastMessage: '',
-      style: _estiloAtual,
-      replies: List<String>.from(_respostas),
+      style: style,
+      replies: replies,
       updatedAt: DateTime.now(),
     ));
   }
 
-
-  // Cada nova mensagem aparece acima, preservando as anteriores.
-  void _adicionarResposta(String resposta) {
-    _respostas.insert(0, resposta);
-  }
 
   Duration _scanStartedAt = Duration.zero;
 
@@ -71,6 +74,9 @@ class _OpenerScreenState extends State<OpenerScreen>
   static const _accent = Color(0xFFFF2D55);
 
   bool get _dark => isDarkModeNotifier.value;
+  bool get _atingiuLimite => _respostas.length >= _limiteRespostas;
+  bool get _podePedirMais =>
+      _base64Image != null && _respostas.isNotEmpty && !_atingiuLimite;
   Color get _bg => _dark ? const Color(0xFF0A0A10) : const Color(0xFFF2F2F7);
   Color get _cardBg =>
       _dark ? Colors.white.withOpacity(0.06) : Colors.white.withOpacity(0.85);
@@ -111,9 +117,10 @@ class _OpenerScreenState extends State<OpenerScreen>
     if (!mounted) return;
     setState(() {
       _savedChatId = chat.id;
+      _savedChatTitle = chat.title;
       _imagem = base64 == null ? null : image;
       _base64Image = base64;
-      _respostas = List<String>.from(chat.replies);
+      _respostas = chat.replies.take(_limiteRespostas).toList();
       _estiloAtual = chat.style;
       _analisando = false;
       _erro = false;
@@ -181,7 +188,7 @@ class _OpenerScreenState extends State<OpenerScreen>
   }
 
   void _prepararStock() {
-    if (_base64Image == null || _stock != null || _stockEmCurso != null) return;
+    if (!_podePedirMais || _stock != null || _stockEmCurso != null) return;
     final versao = _versao;
     final imagem = _base64Image!;
     final estilo = _estiloAtual;
@@ -229,6 +236,7 @@ class _OpenerScreenState extends State<OpenerScreen>
         _estiloAtual = 'flertar';
         _loadingEstilo = false;
         _savedChatId = DateTime.now().microsecondsSinceEpoch.toString();
+        _savedChatTitle = null;
         _imagem = File(img.path);
         _base64Image = base64;
         _scanStartedAt = _scanController.lastElapsedDuration ?? Duration.zero;
@@ -247,7 +255,7 @@ class _OpenerScreenState extends State<OpenerScreen>
   }
 
   Future<void> _gerarInicial(String estilo) async {
-    if (_base64Image == null || _analisando || _consumindo) return;
+    if (_base64Image == null || _analisando || _consumindo || _respostas.isNotEmpty) return;
     _invalidarStock();
     final versao = _versao;
     final base64 = _base64Image!;
@@ -274,14 +282,18 @@ class _OpenerScreenState extends State<OpenerScreen>
         if (!mounted || versao != _versao) return;
         if (direction == null) { Navigator.of(context).maybePop(); return; }
         if (direction.isNotEmpty) {
-          respostasFinais = await _pedirUma(base64, _estiloAtual, appLang.languageCode,
-            orientacao: direction);
+          respostasFinais = await _pedirUma(
+            base64,
+            _estiloAtual,
+            appLang.languageCode,
+            orientacao: direction,
+          );
         }
       }
       if (!mounted || versao != _versao) return;
       if (respostasFinais.isEmpty) throw Exception('Resposta vazia');
       setState(() {
-        _respostas = respostasFinais.take(1).toList();
+        _respostas = [respostasFinais.single];
         _analisando = false;
       });
       _saveGeneratedChat();
@@ -308,6 +320,7 @@ class _OpenerScreenState extends State<OpenerScreen>
         _respostas = [];
         _historicoRespostas.clear();
         _savedChatId = DateTime.now().microsecondsSinceEpoch.toString();
+        _savedChatTitle = null;
       });
     } else {
       Navigator.pop(context);
@@ -315,7 +328,7 @@ class _OpenerScreenState extends State<OpenerScreen>
   }
 
   Future<void> _gerarDiferente() async {
-    if (_base64Image == null || _analisando || _consumindo) return;
+    if (!_podePedirMais || _analisando || _consumindo) return;
     _consumindo = true;
     try {
       if (_idiomaStock != appLang.languageCode) _invalidarStock();
@@ -324,6 +337,7 @@ class _OpenerScreenState extends State<OpenerScreen>
       if (proxima == null && _stockEmCurso != null) {
         setState(() => _loadingEstilo = true);
         await _stockEmCurso;
+        if (!mounted || atual != _versao) return;
         proxima = _stock;
       }
       if (proxima == null) {
@@ -344,7 +358,7 @@ class _OpenerScreenState extends State<OpenerScreen>
       if (!mounted || atual != _versao) return;
       _guardarNoHistorico(_respostas);
       setState(() {
-        _adicionarResposta(proxima!);
+        _respostas.insert(0, proxima!);
         _stock = null;
         _loadingEstilo = false;
         _erro = false;
@@ -413,7 +427,7 @@ class _OpenerScreenState extends State<OpenerScreen>
               ),
             ),
             actions: [
-              if (_respostas.isNotEmpty)
+              if (_podePedirMais)
                 IconButton(
                   icon: Icon(
                     Icons.refresh_rounded,
@@ -463,12 +477,21 @@ class _OpenerScreenState extends State<OpenerScreen>
           }
 
           if (_escolhendoTom) {
+            final espacoParaTons = 230.0 + MediaQuery.of(context).padding.bottom;
             return SafeArea(
               top: false,
               child: SingleChildScrollView(
                 child: Column(
                   children: [
-                    _buildImagePreview(height: math.max(100.0, constraints.maxHeight * 0.65)),
+                    _buildImagePreview(
+                      height: math.max(
+                        100.0,
+                        math.min(
+                          constraints.maxHeight * 0.65,
+                          constraints.maxHeight - espacoParaTons,
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     _buildEstilosBar(estilos),
                     const SizedBox(height: 16),
@@ -504,7 +527,7 @@ class _OpenerScreenState extends State<OpenerScreen>
               // UpCrush panel overlapping the lower part of the photo.
               if (!isLoading)
                 Positioned(
-                  top: photoHeight,
+                  top: constraints.maxHeight * 0.46,
                   left: 0,
                   right: 0,
                   bottom: 0,
@@ -536,7 +559,7 @@ class _OpenerScreenState extends State<OpenerScreen>
                           ),
                         ),
                         Expanded(child: _buildRespostas()),
-                        if (_respostas.isNotEmpty)
+                        if (_podePedirMais)
                           Padding(
                             padding: EdgeInsets.fromLTRB(
                               16,
@@ -548,7 +571,7 @@ class _OpenerScreenState extends State<OpenerScreen>
                               width: double.infinity,
                               height: 54,
                               child: ElevatedButton(
-                                onPressed: _gerarDiferente,
+                                onPressed: _consumindo ? null : _gerarDiferente,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: _accent,
                                   foregroundColor: Colors.white,
@@ -566,7 +589,9 @@ class _OpenerScreenState extends State<OpenerScreen>
                                 ),
                               ),
                             ),
-                          ),
+                          )
+                        else
+                          SizedBox(height: MediaQuery.of(context).padding.bottom + 12),
                       ],
                     ),
                   ),
@@ -673,31 +698,16 @@ class _OpenerScreenState extends State<OpenerScreen>
   }
 
   Widget _buildEstilosBar(List<Map<String, dynamic>> estilos) {
-    const rows = [
-      ['flertar', 'romantico', 'picante'],
-      ['engraçado', 'misterioso', 'toxico'],
-    ];
+    const tons = ['flertar', 'romantico', 'misterioso'];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (var row = 0; row < rows.length; row++) ...[
-            if (row > 0) const SizedBox(height: 6),
-            Row(
-              children: [
-                for (var col = 0; col < rows[row].length; col++) ...[
-                  if (col > 0) const SizedBox(width: 6),
-                  Expanded(
-                    child: _buildToneButton(
-                      estilos.firstWhere(
-                        (tone) => tone['key'] == rows[row][col],
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+          for (final tom in tons) ...[
+            if (tom != tons.first) const SizedBox(height: 8),
+            _buildToneButton(estilos.firstWhere((tone) => tone['key'] == tom)),
           ],
         ],
       ),
@@ -719,8 +729,8 @@ class _OpenerScreenState extends State<OpenerScreen>
           onTap: enabled ? () => _gerarComEstilo(tone['key'] as String) : null,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+            constraints: const BoxConstraints(minHeight: 58),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: selected ? colors.first.withOpacity(0.16) : _cardBg,
               borderRadius: BorderRadius.circular(12),
@@ -732,26 +742,17 @@ class _OpenerScreenState extends State<OpenerScreen>
             child: Row(
               children: [
                 if (tone['key'] == 'flertar')
-                  const Text('❣️', style: TextStyle(fontSize: 16))
-                else if (tone['key'] == 'picante')
-                  const Text('😈', style: TextStyle(fontSize: 16))
+                  const Text('❣️', style: TextStyle(fontSize: 22))
                 else
-                  Icon(tone['icon'] as IconData, size: 17, color: colors.first),
-                const SizedBox(width: 4),
+                  Icon(tone['icon'] as IconData, size: 22, color: colors.first),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      tone['label'] as String,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: _textPrimary,
-                      ),
+                  child: Text(
+                    tone['label'] as String,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: _textPrimary,
                     ),
                   ),
                 ),

@@ -1,5 +1,4 @@
 import 'dart:ui';
-import '../widgets/home_hero_image.dart';
 import 'package:flutter/material.dart';
 
 import '../main.dart';
@@ -152,186 +151,155 @@ class _HomeContent extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 6),
-                  // Cabeçalho: título centrado na mesma linha dos controlos.
-                  SizedBox(
-                    height: 52,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Center(
-                          child: RichText(
-                            text: TextSpan(children: [
-                              TextSpan(text: 'Up', style: TextStyle(
-                                fontSize: 35, fontWeight: FontWeight.w900,
-                                color: _dark ? Colors.white : const Color(0xFF1C1C1E),
-                                letterSpacing: -1.4)),
-                              const TextSpan(text: 'Crush AI', style: TextStyle(
-                                fontSize: 35, fontWeight: FontWeight.w900,
-                                color: Color(0xFFFF2D55), letterSpacing: -1.4)),
-                            ]),
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: GestureDetector(
-                            onTap: () => _openSettings(context),
-                            child: Container(
-                              width: 40, height: 40,
-                              decoration: BoxDecoration(
-                                color: _dark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.7),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: _dark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.06))),
-                              child: Icon(Icons.menu_rounded, color: _textPrimary, size: 20),
-                            ),
-                          ),
-                        ),
-                        const Align(
-                          alignment: Alignment.centerRight,
-                          child: Text('🌶️', style: TextStyle(fontSize: 28)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Subtítulo localizado, centralizado e sem badge.
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Text(
-                        appLang.ui(const {
-                          'pt': 'Melhore a falar com garotas',
-                          'en': 'Get better at speaking with girls',
-                          'de': 'Werde besser darin, mit Mädchen zu reden',
-                          'es': 'Mejora al hablar con chicas',
-                          'fr': 'Apprends à mieux parler aux filles',
-                          'it': 'Impara a parlare meglio con le ragazze',
-                          'tr': 'Kızlarla konuşmada daha iyi ol',
-                          'pl': 'Naucz się lepiej rozmawiać z dziewczynami',
-                          'ru': 'Научись лучше общаться с девушками',
-                          'ar': 'تعلّم كيف تتحدث مع الفتيات بشكل أفضل',
-                        }),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: _textPrimary.withOpacity(0.78),
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          height: 1.3,
-                        ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      GestureDetector(
+                        onTap: () => _openSettings(context),
+                        child: Container(
+                          width: 40, height: 40,
+                          decoration: BoxDecoration(
+                            color: _dark ? Colors.white.withOpacity(0.08) : Colors.white.withOpacity(0.7),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: _dark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.06))),
+                          child: Icon(Icons.menu_rounded, color: _textPrimary, size: 20)),
                       ),
-                    ),
+                      const Text("🌶️", style: TextStyle(fontSize: 28)),
+                    ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 28),
+
+                  // ── Nome ──────────────────────────────────────────────
+                  RichText(
+                    text: TextSpan(children: [
+                      TextSpan(text: "Up",
+                        style: TextStyle(
+                          fontSize: 42, fontWeight: FontWeight.w900,
+                          color: _dark ? Colors.white : const Color(0xFF1C1C1E),
+                          letterSpacing: -1.5, height: 1.0)),
+                      const TextSpan(text: "Crush",
+                        style: TextStyle(
+                          fontSize: 42, fontWeight: FontWeight.w900,
+                          color: Color(0xFFFF2D55),
+                          letterSpacing: -1.5, height: 1.0)),
+                    ]),
+                  ),
 
                   Expanded(
                     child: LayoutBuilder(
-                      builder: (context, constraints) => FittedBox(
-                        fit: BoxFit.scaleDown,
-                        // Centraliza imagem e três cartões como um só bloco
-                        // no espaço entre o subtítulo e a navegação inferior.
-                        alignment: Alignment.center,
-                        child: SizedBox(
-                          width: constraints.maxWidth,
-                          child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Ilustração integrada entre o cabeçalho e os cartões.
-                          const HomeHeroImage(),
-                          const SizedBox(height: 30),
-                          // ── 1. Screenshot ──────────────────────────────
-                          FeatureCard(
-                            title: appLang.languageCode == 'de'
-                                ? "Was soll ich antworten?"
-                                : appLang.languageCode == 'es'
-                                    ? "Qué debo responder?"
-                                    : appLang.languageCode == 'pt'
-                                        ? "Oque devo responder?"
-                                        : "What should I reply?",
-                            subtitle: appLang.languageCode == 'de'
-                                ? "Lade einen Chat-Screenshot hoch für Antwortvorschläge"
-                                : appLang.languageCode == 'es'
-                                    ? "Sube una captura del chat para sugerencias de respuesta"
-                                    : appLang.languageCode == 'pt'
-                                        ? "Faça upload de uma captura de tela do bate-papo para sugestões de resposta"
-                                        : "Upload a chat screenshot for reply suggestions",
-                            icon: Icons.camera_alt_rounded,
-                            iconBgColors: const [Color(0xFFFF2D55), Color(0xFFFF6B81)],
-                            iconShadowColor: const Color(0xFFFF2D55),
-                            cardBackgroundColor: const Color(0xFFFCE5EB),
-                            isDarkMode: _dark,
-                            subtitleColor: _dark ? Colors.white70 : const Color(0xFF444444),
-                            onTap: () => _openPremiumFeature(context, const ScreenshotScreen()),
-                          ),
-                          const SizedBox(height: 12),
+                      builder: (context, constraints) {
+                        return SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: constraints.maxHeight,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 20),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  // ── 1. Screenshot ──────────────────────────────
+                                  FeatureCard(
+                                    title: appLang.ui(const {
+                                      'en': 'Upload a screenshot',
+                                      'pt': 'Enviar um print',
+                                      'de': 'Screenshot hochladen',
+                                      'es': 'Sube una captura',
+                                      'fr': 'Ajoute une capture d’écran',
+                                      'it': 'Carica uno screenshot',
+                                      'tr': 'Ekran görüntüsü yükle',
+                                      'pl': 'Prześlij zrzut ekranu',
+                                      'ru': 'Загрузи скриншот',
+                                      'ar': 'ارفع لقطة شاشة',
+                                    }),
+                                    subtitle: appLang.ui(const {
+                                      'en': 'Find a reply that fits the conversation.',
+                                      'pt': 'Encontre uma resposta que combina com a conversa.',
+                                      'de': 'Finde eine Antwort, die zum Chat passt.',
+                                      'es': 'Encuentra una respuesta que encaje con el chat.',
+                                      'fr': 'Trouve une réponse qui colle à la conversation.',
+                                      'it': 'Trova una risposta adatta alla chat.',
+                                      'tr': 'Sohbete uygun bir cevap bul.',
+                                      'pl': 'Znajdź odpowiedź, która pasuje do rozmowy.',
+                                      'ru': 'Найди ответ, который подойдёт к переписке.',
+                                      'ar': 'اعثر على رد يناسب المحادثة.',
+                                    }),
+                                    icon: Icons.camera_alt_rounded,
+                                    iconBgColors: const [Color(0xFFFF2D55), Color(0xFFFF6B81)],
+                                    iconShadowColor: const Color(0xFFFF2D55),
+                                    isDarkMode: _dark,
+                                    subtitleColor: _dark ? Colors.white70 : const Color(0xFF444444),
+                                    onTap: () => _openPremiumFeature(context, const ScreenshotScreen()),
+                                  ),
+                                  const SizedBox(height: 24),
 
-                          // ── 2 + 3. Cartões inferiores em triângulo ──
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: _TriangleFeatureCard(
-                                  title: appLang.languageCode == 'de'
-                                      ? 'Eisbrecher 🧊'
-                                      : appLang.languageCode == 'es'
-                                          ? 'Rompehielos 🧊'
-                                          : appLang.languageCode == 'pt'
-                                              ? 'Quebrar Gelo 🧊'
-                                              : 'Break the Ice 🧊',
-                                  subtitle: appLang.ui(const {
-                                    'pt': 'Responda a stories e comece conversas',
-                                    'en': 'Reply to stories and start conversations',
-                                    'de': 'Antworte auf Storys und starte Gespräche',
-                                    'es': 'Responde a historias e inicia conversaciones',
-                                    'fr': 'Réponds aux stories et lance des conversations',
-                                    'it': 'Rispondi alle storie e avvia conversazioni',
-                                    'tr': 'Hikâyelere yanıt ver ve sohbet başlat',
-                                    'pl': 'Odpowiadaj na relacje i zaczynaj rozmowy',
-                                    'ru': 'Отвечай на истории и начинай общение',
-                                    'ar': 'رد على القصص وابدأ المحادثات',
-                                  }),
-                                  icon: Icons.chat_bubble_rounded,
-                                  colors: const [Color(0xFFFF9500), Color(0xFFFFCC02)],
-                                  cardBackgroundColor: Colors.white,
-                                  dark: _dark,
-                                  onTap: () => _openPremiumFeature(context, const OpenerScreen()),
-                                ),
+                                  // ── 2. Get Pick Lines ──────────────────────────
+                                  FeatureCard(
+                                    title: appLang.ui(const {
+                                      'en': 'Get a pickup line',
+                                      'pt': 'Receber uma cantada',
+                                      'de': 'Pickup Line holen',
+                                      'es': 'Consigue una frase para ligar',
+                                      'fr': 'Trouve une phrase pour flirter',
+                                      'it': 'Trova una frase per flirtare',
+                                      'tr': 'Bir flört sözü bul',
+                                      'pl': 'Znajdź tekst na podryw',
+                                      'ru': 'Найди фразу для знакомства',
+                                      'ar': 'احصل على عبارة غزل',
+                                    }),
+                                    subtitle: appLang.ui(const {
+                                      'en': 'Make your first move.',
+                                      'pt': 'Dá o primeiro passo.',
+                                      'de': 'Mach den ersten Schritt.',
+                                      'es': 'Da el primer paso.',
+                                      'fr': 'Fais le premier pas.',
+                                      'it': 'Fai il primo passo.',
+                                      'tr': 'İlk adımı at.',
+                                      'pl': 'Zrób pierwszy krok.',
+                                      'ru': 'Сделай первый шаг.',
+                                      'ar': 'خذ الخطوة الأولى.',
+                                    }),
+                                    icon: Icons.rocket_launch_rounded,
+                                    iconBgColors: const [Color(0xFFFF9500), Color(0xFFFFCC02)],
+                                    iconShadowColor: const Color(0xFFFF9500),
+                                    isDarkMode: _dark,
+                                    subtitleColor: _dark ? Colors.white70 : const Color(0xFF444444),
+                                    onTap: () => _openPremiumFeature(context, const PickLinesScreen()),
+                                  ),
+                                  const SizedBox(height: 24),
+
+                                  // ── 3. Create Opener ───────────────────────────
+                                  FeatureCard(
+                                    title: appLang.languageCode == 'de'
+                                        ? "Beginne ein Gespräch"
+                                        : appLang.languageCode == 'es'
+                                            ? "Inicia una conversación"
+                                            : appLang.languageCode == 'pt'
+                                                ? "Inicie uma conversa"
+                                                : "Start a conversation",
+                                    subtitle: appLang.languageCode == 'de'
+                                        ? "Sende ein Foto einer Person oder Aktivität, um Gespräche zu starten"
+                                        : appLang.languageCode == 'es'
+                                            ? "Envía una foto de una persona o actividad para iniciar conversaciones"
+                                            : appLang.languageCode == 'pt'
+                                                ? "Envie uma foto de uma pessoa ou atividade para iniciar conversas"
+                                                : "Send a photo of a person or activity to start conversations",
+                                    icon: Icons.chat_bubble_rounded,
+                                    iconBgColors: const [Color(0xFF007AFF), Color(0xFF5AC8FA)],
+                                    iconShadowColor: const Color(0xFF007AFF),
+                                    isDarkMode: _dark,
+                                    subtitleColor: _dark ? Colors.white70 : const Color(0xFF444444),
+                                    onTap: () => _openPremiumFeature(context, const OpenerScreen()),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: _TriangleFeatureCard(
-                                  title: appLang.languageCode == 'de'
-                                      ? 'Anmachsprüche 💘'
-                                      : appLang.languageCode == 'es'
-                                          ? 'Piropos 💘'
-                                          : appLang.languageCode == 'pt'
-                                              ? 'Cantadas 💘'
-                                              : 'Pickup Lines 💘',
-                                  subtitle: appLang.ui(const {
-                                    'pt': 'Descubra frases para conquistar e flertar',
-                                    'en': 'Discover lines to charm and flirt',
-                                    'de': 'Entdecke Sprüche zum Flirten und Erobern',
-                                    'es': 'Descubre frases para conquistar y coquetear',
-                                    'fr': 'Découvre des phrases pour séduire et flirter',
-                                    'it': 'Scopri frasi per conquistare e flirtare',
-                                    'tr': 'Etkilemek ve flört etmek için sözler keşfet',
-                                    'pl': 'Odkryj teksty na podryw i flirt',
-                                    'ru': 'Найди фразы для знакомства и флирта',
-                                    'ar': 'اكتشف عبارات للإعجاب والمغازلة',
-                                  }),
-                                  icon: Icons.rocket_launch_rounded,
-                                  colors: const [Color(0xFF007AFF), Color(0xFF5AC8FA)],
-                                  cardBackgroundColor: Colors.white,
-                                  dark: _dark,
-                                  onTap: () => _openPremiumFeature(context, const PickLinesScreen()),
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
-                        ],
-                      ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                   ),
                 ],
@@ -342,81 +310,6 @@ class _HomeContent extends StatelessWidget {
       ),
     );
       },
-    );
-  }
-}
-
-// Cartões compactos: apenas os dois cartões inferiores da Home.
-class _TriangleFeatureCard extends StatelessWidget {
-  final String title;
-  final String? subtitle;
-  final IconData icon;
-  final List<Color> colors;
-  final bool dark;
-  final Color cardBackgroundColor;
-  final VoidCallback onTap;
-
-  const _TriangleFeatureCard({
-    required this.title,
-    this.subtitle,
-    required this.icon,
-    required this.colors,
-    required this.dark,
-    required this.cardBackgroundColor,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
-          decoration: BoxDecoration(
-            color: dark ? Color.alphaBlend(cardBackgroundColor.withOpacity(0.20), const Color(0xFF19191C)) : cardBackgroundColor,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: dark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.06)),
-            boxShadow: dark ? [] : [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 3))],
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: colors),
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [BoxShadow(color: colors.first.withOpacity(0.35), blurRadius: 10, offset: const Offset(0, 4))],
-                ),
-                child: Icon(icon, color: Colors.white, size: 26),
-              ),
-              const SizedBox(height: 12),
-              Text(title,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: dark ? Colors.white : const Color(0xFF1C1C1E), fontSize: 15, fontWeight: FontWeight.w800),
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 7),
-                Text(
-                  subtitle!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: dark ? Colors.white70 : const Color(0xFF62626A),
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    height: 1.25,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -461,7 +354,21 @@ class _BottomNavigation extends StatelessWidget {
                 children: [
                   _item(index: 0, label: _homeLabel()),
                   _item(index: 1, label: appLang.ui(const {'en': 'Chats', 'pt': 'Conversas', 'de': 'Chats', 'es': 'Chats', 'fr': 'Conversations', 'it': 'Chat', 'tr': 'Sohbetler', 'pl': 'Czaty', 'ru': 'Чаты', 'ar': 'المحادثات'})),
-                  _item(index: 2, label: 'Coach'),
+                  _item(
+                    index: 2,
+                    label: appLang.ui(const {
+                      'en': 'Get Advice',
+                      'pt': 'Obter dicas',
+                      'de': 'Rat holen',
+                      'es': 'Pide consejo',
+                      'fr': 'Demande conseil',
+                      'it': 'Chiedi un consiglio',
+                      'tr': 'Tavsiye al',
+                      'pl': 'Poproś o radę',
+                      'ru': 'Получи совет',
+                      'ar': 'اطلب نصيحة',
+                    }),
+                  ),
                 ],
               ),
             ),
