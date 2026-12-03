@@ -228,7 +228,9 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
     try {
       final img = await picker.pickImage(
         source: ImageSource.gallery,
-        imageQuality: 90,
+        maxWidth: 1600,
+        maxHeight: 2200,
+        imageQuality: 85,
       );
       if (img == null) {
         if (mounted) Navigator.pop(context);
@@ -250,6 +252,7 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
         _analysis = '';
       });
       String analysis = '';
+      final premiumCheck = ResponsePaywallGate.checkPremium();
       final resposta = await _pedirUma(
         base64,
         _estiloAtual,
@@ -258,7 +261,11 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
       );
       if (!mounted || versao != _versao) return;
       var respostaFinal = resposta;
-      if (resposta != null && !await ResponsePaywallGate.allow(context, returnOnDismiss: false)) {
+      if (resposta != null && !await ResponsePaywallGate.allow(
+        context,
+        returnOnDismiss: false,
+        premiumCheck: premiumCheck,
+      )) {
         if (!mounted) return;
         final direction = await Navigator.of(context).push<String>(
           MaterialPageRoute(builder: (_) => LockedReplyPreviewScreen(image: _imagem)));

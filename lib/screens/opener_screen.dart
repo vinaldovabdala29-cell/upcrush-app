@@ -269,6 +269,7 @@ class _OpenerScreenState extends State<OpenerScreen>
       _scanStartedAt = _scanController.lastElapsedDuration ?? Duration.zero;
     });
     try {
+      final premiumCheck = ResponsePaywallGate.checkPremium();
       final respostas = await _pedirUma(
         base64,
         _estiloAtual,
@@ -277,7 +278,11 @@ class _OpenerScreenState extends State<OpenerScreen>
       if (!mounted || versao != _versao) return;
       if (respostas.isEmpty) throw Exception('Resposta vazia');
       var respostasFinais = respostas;
-      if (respostas.isNotEmpty && !await ResponsePaywallGate.allow(context, returnOnDismiss: false)) {
+      if (respostas.isNotEmpty && !await ResponsePaywallGate.allow(
+        context,
+        returnOnDismiss: false,
+        premiumCheck: premiumCheck,
+      )) {
         if (!mounted) return;
         final direction = await Navigator.of(context).push<String>(
           MaterialPageRoute(builder: (_) => LockedReplyPreviewScreen(image: _imagem)));

@@ -9,7 +9,7 @@ import 'tones/reply_combined_tone.dart';
 class AIService {
   static final http.Client _client = http.Client();
   static const String _openAiKey = Config.openAiKey;
-  static const String _openAiModel = 'gpt-5.6-luna';
+  static const String _openAiModel = 'gpt-6-luna';
   static const String _openAiModelPickLine = 'gpt-5.6-luna';
   static const List<String> cantadaCategoriaKeys = _CantadaCategories.cantadaCategoriaKeys;
   static String cantadaCategoriaNome(String key, String lang) =>
@@ -281,7 +281,8 @@ class AIService {
           : await _chamarOpenAIImage(
               base64Image: base64Image, system: tone.systemPrompt,
               user: user, quantidade: candidateCount,
-              includeChatContext: includeChatContext, includeAnalysis: onAnalysis != null);
+              includeChatContext: includeChatContext, includeAnalysis: onAnalysis != null,
+              compactChatContext: fastMode);
       for (final line in _parseStructured(raw)) {
         if (!tone.accepts(line) ||
             _isRepeatOfRecent(line, [...recent, ...accepted])) {
@@ -492,6 +493,7 @@ class AIService {
     int quantity, {
     bool includeChatContext = false,
     bool includeAnalysis = false,
+    bool compactChatContext = false,
   }) {
     return {
       'type': 'object',
@@ -504,20 +506,24 @@ class AIService {
               'readable': {'type': 'boolean'},
               'speaker_confident': {'type': 'boolean'},
               'last_incoming': {'type': 'string'},
-              'last_incoming_in_output_language': {'type': 'string'},
-              'prior_context': {'type': 'string'},
-              'intent': {'type': 'string'},
-              'concrete_hook': {'type': 'string'},
+              if (!compactChatContext) ...{
+                'last_incoming_in_output_language': {'type': 'string'},
+                'prior_context': {'type': 'string'},
+                'intent': {'type': 'string'},
+                'concrete_hook': {'type': 'string'},
+              },
             },
             'required': [
               if (includeAnalysis) 'analysis',
               'readable',
               'speaker_confident',
               'last_incoming',
-              'last_incoming_in_output_language',
-              'prior_context',
-              'intent',
-              'concrete_hook',
+              if (!compactChatContext) ...[
+                'last_incoming_in_output_language',
+                'prior_context',
+                'intent',
+                'concrete_hook',
+              ],
             ],
             'additionalProperties': false,
           },
@@ -540,6 +546,7 @@ class AIService {
     int quantidade = 1,
     bool includeChatContext = false,
     bool includeAnalysis = false,
+    bool compactChatContext = false,
   }) async {
     final mimeType = _detectImageMimeType(base64Image);
     final response = await _client
@@ -552,7 +559,10 @@ class AIService {
           body: jsonEncode({
             'model': _openAiModel,
             'service_tier': 'fast',
-            'instructions': system,
+            'instructions': compactChatContext
+                ? '$system\nFor the compact screenshot response, return only fields '
+                    'declared in the schema. Use the other extraction steps silently.'
+                : system,
             'input': [
               {
                 'role': 'user',
@@ -578,6 +588,7 @@ class AIService {
                   quantidade,
                   includeChatContext: includeChatContext,
                   includeAnalysis: includeAnalysis,
+                  compactChatContext: compactChatContext,
                 ),
               },
             },

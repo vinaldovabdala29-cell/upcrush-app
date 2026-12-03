@@ -91,7 +91,7 @@ class _PickLinesScreenState extends State<PickLinesScreen>
       CurvedAnimation(parent: _scanController, curve: Curves.easeInOut),
     );
 
-    WidgetsBinding.instance.addPostFrameCallback((_) => _gerar());
+    _gerar();
   }
 
   // ============================================================
@@ -163,6 +163,7 @@ class _PickLinesScreenState extends State<PickLinesScreen>
 
     try {
       final categoryKey = _selectedCategoryKey;
+      final premiumCheck = ResponsePaywallGate.checkPremium();
 
       final line = await AIService.gerarPickLine(
         lang: appLang.languageCode,
@@ -172,7 +173,7 @@ class _PickLinesScreenState extends State<PickLinesScreen>
 
       if (!mounted) return;
 
-      if (!await ResponsePaywallGate.allow(context)) {
+      if (!await ResponsePaywallGate.allow(context, premiumCheck: premiumCheck)) {
         if (mounted) setState(() => _loading = false);
         return;
       }
