@@ -186,6 +186,29 @@ class _HomeContent extends StatelessWidget {
                     ]),
                   ),
 
+                  const SizedBox(height: 16),
+                  Text(
+                    appLang.ui(const {
+                      'en': 'Upload a screenshot\nof a chat or bio',
+                      'pt': 'Envie um print de uma conversa ou bio',
+                      'de': 'Lade einen Screenshot von einem Chat oder einer Bio hoch',
+                      'es': 'Sube una captura de un chat o una bio',
+                      'fr': 'Ajoute une capture d’un chat ou d’une bio',
+                      'it': 'Carica uno screenshot di una chat o di una bio',
+                      'tr': 'Bir sohbetin veya profil açıklamasının ekran görüntüsünü yükle',
+                      'pl': 'Prześlij zrzut ekranu czatu lub opisu profilu',
+                      'ru': 'Загрузи скриншот чата или описания профиля',
+                      'ar': 'ارفع لقطة شاشة لمحادثة أو نبذة عن الملف الشخصي',
+                    }),
+                    textAlign: TextAlign.start,
+                    style: TextStyle(
+                      color: _textPrimary,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                    ),
+                  ),
+
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
