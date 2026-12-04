@@ -10,7 +10,7 @@ class RevenueCatService {
   // false = RevenueCat / App Store funcionam normalmente
   // IMPORTANTE: colocar false antes de publicar na App Store.
   // ============================================================
-  static const bool testPremiumBypass = true;
+  static const bool testPremiumBypass = false;
 
   static const String _androidKey = "goog_FEoxrNpkLgRjsZTtNJZEYuVDqua";
   static const String _iosKey = "appl_dmwoiqiILydfkRwbGekYzLFWRRb";
@@ -101,13 +101,24 @@ class RevenueCatService {
     }
   }
 
-  // Retorna o preço real do NOVO plano semanal Trial3 na moeda local
-  // do utilizador. O paywall antigo continua chamando getPrice(),
-  // mas agora recebe o preço de upcrush_premium_weekly_799_vn.
+  static const _dollarCurrencies = {
+    'AUD', 'BBD', 'BMD', 'BND', 'BSD', 'BZD', 'CAD', 'FJD', 'GYD', 'HKD',
+    'JMD', 'KYD', 'LRD', 'NAD', 'NZD', 'SBD', 'SGD', 'SRD', 'TTD', 'TWD',
+    'USD', 'XCD',
+  };
+
+  // Usa o valor da loja e aplica o formato do paywall às moedas em dólar.
   static Future<String> getPrice() async {
     try {
       final package = await _getWeekly799VnPackage();
-      return package?.storeProduct.priceString ?? '';
+      final product = package?.storeProduct;
+      if (product == null) return '';
+
+      if (_dollarCurrencies.contains(product.currencyCode)) {
+        final amount = product.price.toStringAsFixed(2).replaceAll('.', ',');
+        return '$amount \$';
+      }
+      return product.priceString;
     } catch (e) {
       debugPrint('RevenueCat getPrice trial3 error: $e');
       return '';
