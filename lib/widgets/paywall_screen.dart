@@ -22,7 +22,27 @@ class PaywallFlow extends StatefulWidget {
 
 class _PaywallFlowState extends State<PaywallFlow> {
   bool _loading = false;
-  String? _price;
+  late final String _price;
+
+  static const _euroRegions = {
+    'AD', 'AT', 'BE', 'BG', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR',
+    'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MC', 'ME', 'MT', 'NL', 'PT',
+    'SI', 'SK', 'SM', 'VA', 'XK',
+  };
+
+  static const _americanDollarRegions = {
+    'AG', 'AI', 'BB', 'BM', 'BQ', 'BS', 'BZ', 'CA', 'DM', 'EC', 'GD',
+    'GY', 'JM', 'KN', 'KY', 'LC', 'MS', 'PA', 'PR', 'SR', 'SV', 'TC',
+    'TT', 'US', 'VC', 'VG', 'VI',
+  };
+
+  static String _weeklyPriceForRegion(String? countryCode) {
+    final region = countryCode?.toUpperCase();
+    if (region == 'BR') return r'R$ 29,90';
+    if (_euroRegions.contains(region)) return '7,99 €';
+    if (_americanDollarRegions.contains(region)) return r'7,99 $';
+    return '';
+  }
   bool? _eligibleForTrial;
   int _currentPhoto = 0;
   late Timer _timer;
@@ -43,11 +63,15 @@ class _PaywallFlowState extends State<PaywallFlow> {
   @override
   void initState() {
     super.initState();
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
+    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light.copyWith(
+      systemNavigationBarColor: _bgBottom,
+      systemNavigationBarDividerColor: _bgBottom,
+      systemNavigationBarIconBrightness: Brightness.light,
+      systemNavigationBarContrastEnforced: false,
+    ));
     _pageController = PageController();
-    RevenueCatService.getPrice().then((p) {
-      if (mounted) setState(() => _price = p.trim());
-    });
+    final locale = WidgetsBinding.instance.platformDispatcher.locale;
+    _price = _weeklyPriceForRegion(locale.countryCode);
     // O RevenueCatService atual não expõe isEligibleForTrial().
     // Mantemos o paywall compilável e o texto de trial coerente com
     // o produto semanal atual, sem chamar um método inexistente.
@@ -214,10 +238,11 @@ class _PaywallFlowState extends State<PaywallFlow> {
       builder: (_, lang, __) {
         final l = lang.languageCode;
         final price = _price;
-        final bottom = MediaQuery.of(context).padding.bottom;
 
         return Scaffold(
+          backgroundColor: _bgBottom,
           body: Container(
+            constraints: const BoxConstraints.expand(),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
@@ -344,35 +369,37 @@ class _PaywallFlowState extends State<PaywallFlow> {
                       const SizedBox(height: 26),
 
                       // ── No commitment ─────────────────────────────────
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 17,
-                            height: 17,
-                            decoration: const BoxDecoration(
-                              color: _green,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.check,
-                              color: Colors.white,
-                              size: 12,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              _noCommitment(l),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.only(end: 8),
+                                child: Container(
+                                  width: 17,
+                                  height: 17,
+                                  decoration: const BoxDecoration(
+                                    color: _green,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.check,
+                                    color: Colors.white,
+                                    size: 12,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                            TextSpan(text: _noCommitment(l)),
+                          ],
+                        ),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
 
                       const SizedBox(height: 18),
@@ -414,7 +441,7 @@ class _PaywallFlowState extends State<PaywallFlow> {
                       const SizedBox(height: 10),
 
                       // ── Trial line ────────────────────────────────────
-                      if (price != null && (price.isEmpty || _eligibleForTrial != null))
+                      if (price.isEmpty || _eligibleForTrial != null)
                         Text(
                           _trialLine(l, price),
                           textAlign: TextAlign.center,
@@ -447,7 +474,7 @@ class _PaywallFlowState extends State<PaywallFlow> {
                         ],
                       ),
 
-                      SizedBox(height: bottom + 12),
+                      const SizedBox(height: 12),
                     ],
                   ),
                 ),
