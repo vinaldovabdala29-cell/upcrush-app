@@ -1,3 +1,4 @@
+import '../widgets/editable_reply_card.dart';
 import 'locked_reply_preview_screen.dart';
 import '../services/response_paywall_gate.dart';
 import '../theme/tone_options.dart';
@@ -5,7 +6,6 @@ import 'dart:io';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/romantic_image_opener_service.dart';
 import '../widgets/background_blobs.dart';
@@ -385,10 +385,6 @@ class _OpenerScreenState extends State<OpenerScreen>
     }
   }
 
-  Future<void> _copiar(String texto, int index) async {
-    await Clipboard.setData(ClipboardData(text: texto));
-    HapticFeedback.lightImpact();
-  }
 
   List<List<String>> _scanMessages(String lang) {
     const messages = <String, List<List<String>>>{
@@ -856,6 +852,7 @@ class _OpenerScreenState extends State<OpenerScreen>
           children: List.generate(_respostas.length, (index) {
             final text = _respostas[index];
             return Align(
+              key: ValueKey(text),
               alignment: Alignment.center,
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -875,31 +872,9 @@ class _OpenerScreenState extends State<OpenerScreen>
                             fontWeight: FontWeight.w600),
                         ),
                       ),
-                      Material(
-                        color: const Color(0xFFF2F2F2),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          side: const BorderSide(color: Colors.black, width: 1),
-                        ),
-                        child: InkWell(
-                          onTap: () => _copiar(text, index),
-                          borderRadius: BorderRadius.circular(20),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 14,
-                            ),
-                            child: Text(
-                              text,
-                              style: const TextStyle(
-                                color: Colors.black,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w600,
-                                height: 1.35,
-                              ),
-                            ),
-                          ),
-                        ),
+                      EditableReplyCard(
+                        text: text,
+                        copyLabel: appLang.resultCopy,
                       ),
                     ],
                   ),

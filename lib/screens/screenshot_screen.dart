@@ -1,3 +1,4 @@
+import '../widgets/editable_reply_card.dart';
 import 'locked_reply_preview_screen.dart';
 import '../services/response_paywall_gate.dart';
 import 'dart:io';
@@ -392,10 +393,6 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
   // COPIAR
   // ============================================================
 
-  Future<void> _copiar(String texto, int index) async {
-    await Clipboard.setData(ClipboardData(text: texto));
-    HapticFeedback.lightImpact();
-  }
 
   // ============================================================
   // LOADING
@@ -797,22 +794,6 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
     );
   }
 
-  String _tapToCopyLabel(String lang) {
-    const labels = <String, String>{
-      'pt': 'Toque para copiar',
-      'en': 'Tap to copy',
-      'de': 'Zum Kopieren tippen',
-      'es': 'Toca para copiar',
-      'fr': 'Appuie pour copier',
-      'it': 'Tocca per copiare',
-      'tr': 'Kopyalamak için dokun',
-      'pl': 'Dotknij, aby skopiować',
-      'ru': 'Нажми, чтобы скопировать',
-      'ar': 'اضغط للنسخ',
-    };
-    return labels[lang] ?? labels['en']!;
-  }
-
   Widget _buildRespostas() {
     if (_respostas.isEmpty) return const SizedBox.shrink();
     return Padding(
@@ -820,21 +801,10 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
       child: Column(
         key: _respostasIniciaisKey,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 24),
-            child: Text(
-              '👇 ${_tapToCopyLabel(appLang.languageCode)} 👇',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: _dark ? Colors.white : Colors.black,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
           ...List.generate(_respostas.length, (index) {
           final text = _respostas[index];
           return Align(
+            key: ValueKey(text),
             alignment: Alignment.center,
             child: Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -842,31 +812,9 @@ class _ScreenshotScreenState extends State<ScreenshotScreen>
                 constraints: BoxConstraints(
                   maxWidth: MediaQuery.sizeOf(context).width * 0.84,
                 ),
-                child: Material(
-                  color: const Color(0xFFF2F2F2),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    side: const BorderSide(color: Colors.black, width: 1),
-                  ),
-                  child: InkWell(
-                    onTap: () => _copiar(text, index),
-                    borderRadius: BorderRadius.circular(20),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 14,
-                      ),
-                      child: Text(
-                        text,
-                        style: const TextStyle(
-                          color: Colors.black,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          height: 1.35,
-                        ),
-                      ),
-                    ),
-                  ),
+                child: EditableReplyCard(
+                  text: text,
+                  copyLabel: appLang.resultCopy,
                 ),
               ),
             ),
