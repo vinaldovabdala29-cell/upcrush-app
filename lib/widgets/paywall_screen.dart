@@ -50,7 +50,7 @@ class _PaywallFlowState extends State<PaywallFlow> {
 
   static const _bgTop    = Color(0xFF050008);
   static const _bgBottom = Color(0xFF0D0118);
-  static const _accent   = Color(0xFFFF2D55);
+  static const _accent   = Color(0xFFDA2424);
   static const _green    = Color(0xFF34C759);
   static const _purple   = Color(0xFFBB86FC);
 
@@ -253,86 +253,98 @@ class _PaywallFlowState extends State<PaywallFlow> {
             child: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: [
+                child: LayoutBuilder(
+                  builder: (context, viewport) {
+                    // Centraliza o conjunto na área segura e mantém scroll
+                    // quando o ecrã é pequeno ou o texto ocupa mais linhas.
+                    final photoHeight = (viewport.maxHeight - 360.0)
+                        .clamp(240.0, 355.0).toDouble();
+                    return SingleChildScrollView(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: viewport.maxHeight),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
 
-                      const SizedBox(height: 16),
+                            const SizedBox(height: 16),
 
-                      // ── Headline + subheadline ───────────────────
-                      Text(
-                        _headline(l),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: _purple,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.7,
-                          height: 1.08,
-                        ),
-                      ),
+                            // ── Headline + subheadline ───────────────────
+                            Text(
+                              _headline(l),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: _purple,
+                                fontSize: 30,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.7,
+                                height: 1.08,
+                              ),
+                            ),
 
-                      const SizedBox(height: 8),
+                            const SizedBox(height: 8),
 
-                      Text(
-                        _subHeadline(l),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.78),
-                          fontSize: 17,
-                          fontWeight: FontWeight.w500,
-                          height: 1.25,
-                        ),
-                      ),
+                            Text(
+                              _subHeadline(l),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.78),
+                                fontSize: 17,
+                                fontWeight: FontWeight.w500,
+                                height: 1.25,
+                              ),
+                            ),
 
-                      const SizedBox(height: 28),
+                            const SizedBox(height: 28),
 
-                      // ── Carrossel centralizado ─────────────────────────
-                      SizedBox(
-                        height: 355,
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 390),
-                            child: PageView.builder(
-                              controller: _pageController,
-                              onPageChanged: (i) =>
-                                  setState(() => _currentPhoto = i),
-                              itemCount: _photos.length,
-                              itemBuilder: (_, i) => Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 4),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(24),
-                                  child: Image.asset(
-                                    _photos[i],
-                                    fit: BoxFit.cover,
-                                    width: double.infinity,
-                                    height: double.infinity,
-                                    errorBuilder: (_, __, ___) => Container(
-                                      decoration: BoxDecoration(
+                            // ── Carrossel centralizado ─────────────────────────
+                            SizedBox(
+                              height: photoHeight,
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 390),
+                                  child: PageView.builder(
+                                    controller: _pageController,
+                                    onPageChanged: (i) =>
+                                        setState(() => _currentPhoto = i),
+                                    itemCount: _photos.length,
+                                    itemBuilder: (_, i) => Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                                      child: ClipRRect(
                                         borderRadius: BorderRadius.circular(24),
-                                        gradient: LinearGradient(
-                                          colors: [
-                                            [
-                                              const Color(0xFF6C3483),
-                                              const Color(0xFFAB47BC)
-                                            ],
-                                            [
-                                              const Color(0xFF1A237E),
-                                              const Color(0xFF42A5F5)
-                                            ],
-                                            [
-                                              const Color(0xFF880E4F),
-                                              const Color(0xFFEC407A)
-                                            ],
-                                          ][i],
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                        ),
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          ['💑', '🛋️', '💬'][i],
-                                          style: const TextStyle(fontSize: 60),
+                                        child: Image.asset(
+                                          _photos[i],
+                                          fit: BoxFit.cover,
+                                          width: double.infinity,
+                                          height: double.infinity,
+                                          errorBuilder: (_, __, ___) => Container(
+                                            decoration: BoxDecoration(
+                                              borderRadius: BorderRadius.circular(24),
+                                              gradient: LinearGradient(
+                                                colors: [
+                                                  [
+                                                    const Color(0xFF6C3483),
+                                                    const Color(0xFFAB47BC)
+                                                  ],
+                                                  [
+                                                    const Color(0xFF1A237E),
+                                                    const Color(0xFF42A5F5)
+                                                  ],
+                                                  [
+                                                    const Color(0xFF880E4F),
+                                                    const Color(0xFFEC407A)
+                                                  ],
+                                                ][i],
+                                                begin: Alignment.topLeft,
+                                                end: Alignment.bottomRight,
+                                              ),
+                                            ),
+                                            child: Center(
+                                              child: Text(
+                                                ['💑', '🛋️', '💬'][i],
+                                                style: const TextStyle(fontSize: 60),
+                                              ),
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -340,143 +352,141 @@ class _PaywallFlowState extends State<PaywallFlow> {
                                 ),
                               ),
                             ),
-                          ),
-                        ),
-                      ),
 
-                      const SizedBox(height: 12),
+                            const SizedBox(height: 12),
 
-                      // ── Dots ──────────────────────────────────────────
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: List.generate(
-                          _photos.length,
-                          (i) => AnimatedContainer(
-                            duration: const Duration(milliseconds: 300),
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: _currentPhoto == i
-                                  ? Colors.white
-                                  : Colors.white.withOpacity(0.30),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 26),
-
-                      // ── No commitment ─────────────────────────────────
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.middle,
-                              child: Padding(
-                                padding: const EdgeInsetsDirectional.only(end: 8),
-                                child: Container(
-                                  width: 17,
-                                  height: 17,
-                                  decoration: const BoxDecoration(
-                                    color: _green,
+                            // ── Dots ──────────────────────────────────────────
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: List.generate(
+                                _photos.length,
+                                (i) => AnimatedContainer(
+                                  duration: const Duration(milliseconds: 300),
+                                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: _currentPhoto == i
+                                        ? Colors.white
+                                        : Colors.white.withOpacity(0.30),
                                     shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.check,
-                                    color: Colors.white,
-                                    size: 12,
                                   ),
                                 ),
                               ),
                             ),
-                            TextSpan(text: _noCommitment(l)),
-                          ],
-                        ),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
 
-                      const SizedBox(height: 18),
+                            const SizedBox(height: 26),
 
-                      // ── CTA Button ────────────────────────────────────
-                      SizedBox(
-                        width: double.infinity,
-                        height: 58,
-                        child: ElevatedButton(
-                          onPressed: _loading ? null : _handlePurchase,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _accent,
-                            foregroundColor: Colors.white,
-                            disabledBackgroundColor: _accent.withOpacity(0.4),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            elevation: 0,
-                          ),
-                          child: _loading
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
-                                    strokeWidth: 2,
+                            // ── No commitment ─────────────────────────────────
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Padding(
+                                      padding: const EdgeInsetsDirectional.only(end: 8),
+                                      child: Container(
+                                        width: 17,
+                                        height: 17,
+                                        decoration: const BoxDecoration(
+                                          color: _green,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.check,
+                                          color: Colors.white,
+                                          size: 12,
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                )
-                              : Text(
-                                  _ctaLabel(l),
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w800,
+                                  TextSpan(text: _noCommitment(l)),
+                                ],
+                              ),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+
+                            const SizedBox(height: 18),
+
+                            // ── CTA Button ────────────────────────────────────
+                            SizedBox(
+                              width: double.infinity,
+                              height: 64,
+                              child: ElevatedButton(
+                                onPressed: _loading ? null : _handlePurchase,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: _accent,
+                                  foregroundColor: Colors.white,
+                                  disabledBackgroundColor: _accent.withOpacity(0.4),
+                                  shape: const StadiumBorder(),
+                                  elevation: 0,
+                                ),
+                                child: _loading
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          color: Colors.white,
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : Text(
+                                        _ctaLabel(l),
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                              ),
+                            ),
+
+                            const SizedBox(height: 10),
+
+                            // ── Trial line ────────────────────────────────────
+                            if (price.isEmpty || _eligibleForTrial != null)
+                              Text(
+                                _trialLine(l, price),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+
+                            const SizedBox(height: 18),
+
+                            // ── Terms · Privacy ───────────────────────────────
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                _link(
+                                  'Terms',
+                                  () => _openUrl(
+                                    'https://sites.google.com/view/upcrush-terms/p%C3%A1gina-inicial',
                                   ),
                                 ),
+                                _sep(),
+                                _link(
+                                  'Privacy',
+                                  () => _openUrl(
+                                    'https://sites.google.com/view/upcrush-privacy-policy/p%C3%A1gina-inicial',
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 16),
+                          ],
                         ),
                       ),
-
-                      const SizedBox(height: 10),
-
-                      // ── Trial line ────────────────────────────────────
-                      if (price.isEmpty || _eligibleForTrial != null)
-                        Text(
-                          _trialLine(l, price),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-
-                      const SizedBox(height: 18),
-
-                      // ── Terms · Privacy ───────────────────────────────
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _link(
-                            'Terms',
-                            () => _openUrl(
-                              'https://sites.google.com/view/upcrush-terms/p%C3%A1gina-inicial',
-                            ),
-                          ),
-                          _sep(),
-                          _link(
-                            'Privacy',
-                            () => _openUrl(
-                              'https://sites.google.com/view/upcrush-privacy-policy/p%C3%A1gina-inicial',
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 12),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
             ),
