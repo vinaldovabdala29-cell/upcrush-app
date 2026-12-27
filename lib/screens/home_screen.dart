@@ -2,16 +2,12 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../main.dart';
-import '../services/revenue_cat_service.dart';
-import '../services/response_paywall_gate.dart';
-import '../widgets/paywall_screen.dart';
 import '../widgets/feature_card.dart';
 import '../widgets/settings_sheet.dart';
 
 import 'screenshot_screen.dart';
 import 'opener_screen.dart';
 import 'pick_lines_screen.dart';
-import 'chatbot_screen.dart';
 import 'saved_chats_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -25,11 +21,8 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
   int _chatsRefreshToken = 0;
 
-  Future<void> _selectTab(int index) async {
-    if (index == 2 && _selectedIndex != 2) {
-      final allowed = await ResponsePaywallGate.allow(context, returnOnDismiss: false);
-      if (!mounted || !allowed) return;
-    }
+  void _selectTab(int index) {
+    if (index < 0 || index > 1) return;
     if (mounted) setState(() {
       _selectedIndex = index;
       if (index == 1) _chatsRefreshToken++;
@@ -57,7 +50,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           key: ValueKey('saved-chats-${lang.languageCode}'),
                           refreshToken: _chatsRefreshToken,
                         ),
-                        const ChatbotScreen(embedded: true),
                       ],
                     ),
                   ),
@@ -86,7 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
 class _HomeContent extends StatelessWidget {
   const _HomeContent({super.key});
 
-  Future<void> _openPremiumFeature(BuildContext context, Widget screen) async {
+  Future<void> _openFeature(BuildContext context, Widget screen) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 
@@ -255,7 +247,7 @@ class _HomeContent extends StatelessWidget {
                                     iconShadowColor: const Color(0xFFFF2D55),
                                     isDarkMode: _dark,
                                     subtitleColor: _dark ? Colors.white70 : const Color(0xFF444444),
-                                    onTap: () => _openPremiumFeature(context, const ScreenshotScreen()),
+                                    onTap: () => _openFeature(context, const ScreenshotScreen()),
                                   ),
                                   const SizedBox(height: 24),
 
@@ -290,7 +282,7 @@ class _HomeContent extends StatelessWidget {
                                     iconShadowColor: const Color(0xFFFF9500),
                                     isDarkMode: _dark,
                                     subtitleColor: _dark ? Colors.white70 : const Color(0xFF444444),
-                                    onTap: () => _openPremiumFeature(context, const PickLinesScreen()),
+                                    onTap: () => _openFeature(context, const PickLinesScreen()),
                                   ),
                                   const SizedBox(height: 24),
 
@@ -315,7 +307,7 @@ class _HomeContent extends StatelessWidget {
                                     iconShadowColor: const Color(0xFF007AFF),
                                     isDarkMode: _dark,
                                     subtitleColor: _dark ? Colors.white70 : const Color(0xFF444444),
-                                    onTap: () => _openPremiumFeature(context, const OpenerScreen()),
+                                    onTap: () => _openFeature(context, const OpenerScreen()),
                                   ),
                                 ],
                               ),
@@ -377,21 +369,6 @@ class _BottomNavigation extends StatelessWidget {
                 children: [
                   _item(index: 0, label: _homeLabel()),
                   _item(index: 1, label: appLang.ui(const {'en': 'Chats', 'pt': 'Conversas', 'de': 'Chats', 'es': 'Chats', 'fr': 'Conversations', 'it': 'Chat', 'tr': 'Sohbetler', 'pl': 'Czaty', 'ru': 'Чаты', 'ar': 'المحادثات'})),
-                  _item(
-                    index: 2,
-                    label: appLang.ui(const {
-                      'en': 'Get Advice',
-                      'pt': 'Obter dicas',
-                      'de': 'Rat holen',
-                      'es': 'Pide consejo',
-                      'fr': 'Demande conseil',
-                      'it': 'Chiedi un consiglio',
-                      'tr': 'Tavsiye al',
-                      'pl': 'Poproś o radę',
-                      'ru': 'Получи совет',
-                      'ar': 'اطلب نصيحة',
-                    }),
-                  ),
                 ],
               ),
             ),

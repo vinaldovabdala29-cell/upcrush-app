@@ -80,7 +80,7 @@ class ConversationStarterService {
       final decoded = jsonDecode(raw);
       if (decoded is! Map || decoded['response'] is! String) continue;
       final line = (decoded['response'] as String)
-          .replaceAll(RegExp(r"[:;()\-]"), ' ')
+          .replaceAll(RegExp(r"[:;()\u2010-\u2015-]"), ' ')
           .replaceAll(RegExp(r"['’‘]"), '')
           .replaceAll(RegExp(r'\s+'), ' ').trim();
       if (!tone.accepts(line)) {

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../main.dart';
+import '../services/revenue_cat_service.dart';
 
 
 class OnboardingScreen extends StatefulWidget {
@@ -44,10 +45,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _finish(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('onboarding_done', true);
+    final premium = await RevenueCatService.isPremium();
     if (!context.mounted) return;
     HapticFeedback.mediumImpact();
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const AppEntry()),
+      MaterialPageRoute(builder: (_) => AppEntry(onboardingDone: true, initialPremium: premium)),
       (route) => false,
     );
   }

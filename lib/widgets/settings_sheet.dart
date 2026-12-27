@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../main.dart';
-import 'paywall_screen.dart';
 
 class SettingsSheet extends StatefulWidget {
   final Function(String) onLanguageChanged;
@@ -127,12 +126,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
         },
       ),
     );
-  }
-
-  void _openPaywall() {
-    Navigator.pop(context);
-    Navigator.push(context, MaterialPageRoute(
-      fullscreenDialog: true, builder: (_) => const PaywallFlow()));
   }
 
   void _openEmail() {
@@ -283,10 +276,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
       case 'en': return 'Contact support';
       default:   return 'Contactar suporte';
     }
-  }
-
-  String _premiumLabel(String code) {
-    return 'Upgrade';
   }
 
   Widget _buildItem(String icon, String label, {

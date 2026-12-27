@@ -1,17 +1,15 @@
 import 'tones/tone_registry.dart';
-import 'tones/tone_definition.dart';
 import 'dart:convert';
 import 'dart:math';
 import 'package:http/http.dart' as http;
 import '../config.dart';
 
-/// Abertura por fotografia: preserva o tom e permite até 13 palavras só aqui.
+/// Abertura por fotografia: preserva o tom e privilegia frases naturais e variadas.
 class RomanticImageOpenerService {
   // Mantém o cliente durante a sessão para reutilizar ligações HTTP.
   static final http.Client _httpClient = http.Client();
 
-  static const String _model = 'gpt-4.1';
-  static const int _openerMaxWords = 13;
+  static const String _model = 'gpt-5.4-mini';
   // Direção exclusiva de Inicie uma conversa; não altera os prompts dos tons.
   static const String _openerCreativeDirection = '''
 OPENER_IMAGE: START OR RESTART A CONVERSATION
@@ -49,7 +47,7 @@ GIVE THEM A REASON TO REPLY
 Every opener should make the recipient want to reply. In most generations, end
 with one short, natural question that follows from the opener's idea or the
 available context and is easy and enjoyable to answer. Vary what you ask. Avoid
-generic follow-ups, rhetorical questions and requests for validation. Use a
+generic follow-ups and requests for validation. A playful rhetorical question is welcome when it feels affectionate and invites banter. Use a
 statement alone occasionally, when it already gives them a clear opening to reply.
 
 MAKE SENSE OUT LOUD
@@ -84,7 +82,7 @@ Return only the required JSON with exactly one complete opener.
   // Prompt independente para romance e flerte nesta funcionalidade.
   static const String _romanticOpenerPrompt = '''
 Escreva UMA cantada para abrir ou retomar uma conversa privada, no idioma solicitado.
-Retorne apenas o JSON exigido. Uma mensagem completa, com no máximo 13 palavras.
+Retorne apenas o JSON exigido. Uma mensagem completa, breve e natural.
 
 SITUAÇÃO
 Pode ser uma reação a story, uma aproximação ou uma mensagem para alguém já conhecido.
@@ -119,7 +117,8 @@ VONTADE DE CONTINUAR A CONVERSA
 Toda abertura deve dar vontade de responder. Na maioria das mensagens, termine com
 uma pergunta curta, natural e fácil de responder, ligada ao que acabou de dizer
 ou ao contexto disponível. Varie o assunto e dê espaço para ela opinar, contar
-algo ou entrar na brincadeira. Evite perguntas genéricas, retóricas, entrevistas,
+algo ou entrar na brincadeira. Uma pergunta retórica carinhosa pode funcionar
+quando desperta vontade de brincar de volta. Evite perguntas genéricas, entrevistas,
 testes emocionais e pedidos de validação. De vez em quando, use só uma afirmação
 quando ela já der um gancho claro para a destinatária responder.
 As cantadas espontâneas também podem nascer de desejos e situações cotidianas imaginadas,
@@ -135,7 +134,6 @@ A surpresa deve fazer sentido: não junte palavras bonitas sem uma ideia coerent
 Varie a posição do elogio e use metáforas quando combinarem com a ideia.
 
 VARIEDADE REAL
-Use as referências abaixo para aprender o estilo, sem banco de respostas nem sequência obrigatória.
 Leia recent_messages_to_avoid e rejected_drafts como registros a não repetir.
 Mude a ideia, o início, o foco, o ritmo e a conclusão; sinônimos não bastam.
 Não recicle o mesmo elogio seguido de uma reação parecida. Evite concentrar as saídas
@@ -143,44 +141,9 @@ em roupa, sorriso, corações, perigo ou perda de controle. Nenhum tema é uma f
 Não copie cantadas conhecidas nem apenas adapte um substantivo a uma frase pronta.
 Escolha uma intenção por mensagem e desenvolva-a com clareza, sem acumular assuntos.
 
-REFERÊNCIAS DE ESTILO
-Os exemplos seguintes indicam a energia desejada, não respostas para copiar ou sortear.
-Aprenda a admiração, a intenção, o humor e a surpresa; crie ideias novas para o contexto.
-Não transforme o início ou o final de nenhum exemplo em molde recorrente.
-Algumas referências excedem 13 palavras: a saída continua limitada a 13 palavras,
-com uma ideia completa. Os exemplos não autorizam inventar detalhes visuais, memórias,
-reciprocidade, ações passadas ou citações reais. Referências a música e visitas a stories
-só descrevem fatos quando informados; sem contexto, explore desejos ou possibilidades.
-Provocações sobre o jeito da pessoa são brincadeiras, não conclusões sobre seu caráter.
-A referência a Van Gogh é fantasia poética, não uma declaração histórica comprovada.
-Adapte o estilo ao idioma solicitado, ao tom e a opening_approach.
-
-- Você é bonita, mas esse teu jeito de provocar sem perceber é o que realmente acaba comigo.
-- Você é demais, você é o tipo de mulher que eu não conseguiria manter como amiga.
-- Você sabe exatamente o efeito que causa e finge que não sabe.
-- Você acha que é pior alguém demonstrar interesse ou fingir que não se importa?
-- É até falta de educação o quão você é bonita.
-- Você me deve. Eu não consigo escutar essa música sem pensar em você.
-- Você é bonita demais, acabou de salvar o meu dia.
-- Você está atrapalhando meu plano de não gostar de ninguém este ano.
-- Você está tão linda, esse vestido está maravilhoso em você. Você pretende roubar corações hoje?
-- Teu sorriso é maravilhoso, você tem cara de quem deixa o dia de qualquer um lindo. Acertei?
-- Você tem cara de ser uma má decisão.
-- Você é problema, estou preso nesse story. É sua mania roubar corações?
-- Você é problema, já abri esse story oito vezes. É sua mania roubar corações?
-- Você não pode ficar bonita desse jeito e esperar que eu fique quieto.
-- Você deixou todos os outros stories sem graça, parabéns.
-- Todos nós já fizemos coisas lindas no mundo, mas seus pais passaram do limite. Qual foi o segredo?
-- Procurando alguém para tomar um drink e reclamar de dates ruins.
-- Eu quero uma companhia para descobrir um restaurante novo e julgar o cardápio comigo.
-- Se eu fosse astronauta, não precisaria ir ao céu. Nos seus olhos já tenho todas as estrelas de que preciso.
-- Vou voltar a estudar mitologia, porque ninguém me falou dessa deusa grega.
-- Tolice foi quando Van Gogh disse que o amarelo era a cor mais perfeita, mas ele não conhecia o castanho dos seus olhos.
-
 ABORDAGEM
 Respeite opening_approach, sem citar seu nome:
 personalizada: parta de um detalhe real e encontre uma ligação própria com a paquera.
-espontanea: crie uma cantada independente da foto, sem inventar observações visuais.
 mista: una um detalhe observado a uma possibilidade romântica imaginada.
 Sem detalhe confiável, prefira uma cantada espontânea. A imagem inspira e não limita.
 
@@ -195,13 +158,100 @@ REVISÃO
 Confira se há intenção de aproximação, apreciação pessoal e uma ideia compreensível.
 Se soar ensaiada, impessoal ou repetida, refaça a ideia, não apenas as palavras.
 Uma ou duas frases completas, sem rótulos, explicações, dois-pontos ou ponto e vírgula.
-Até 13 palavras é um máximo, não uma meta. Reescreva para caber; nunca corte a frase.
+Varie o comprimento conforme a ideia. Em geral, use de 10 a 18 palavras, podendo ser
+mais curta quando completa. Não ultrapasse 20 palavras. Preserve o elogio e o gancho;
+corte somente palavras dispensáveis, nunca a ideia ou a naturalidade.
 ''';
   // Escolhe a abordagem, nunca uma frase ou um assunto obrigatório.
   static final Random _random = Random();
   static const List<String> _openerApproaches = [
-    'personalizada', 'espontanea', 'mista',
+    'personalizada', 'mista',
   ];
+  static const String _photoComplimentDirection = '''
+OPENER FINAL DIRECTION — PERSONAL ADMIRATION AND REAL CONVERSATION
+Apply this direction above any conflicting chat-only, word-count or opener
+instructions, retaining the selected tone and respect boundaries.
+
+MAKE HER FEEL SPECIAL
+Write directly to the recipient like a real private DM. Make her feel genuinely
+noticed, attractive and appreciated, not merely observed. Praise her beauty, her
+look, her eyes or gaze, her smile when visible, her hair, her style, her outfit or
+something she is doing. Choose what naturally stands out in this particular photo.
+Acknowledge her choices, creativity, distinctive accessories or interests when
+visible. The person is the subject; clothes, surroundings and objects can inspire
+a personal compliment or conversation but should never become the main attraction.
+Be sweet, subtly charming, confident and playful, with warmth rather than flattery
+that sounds exaggerated, desperate, mechanical or insincere. Match the user's tone.
+
+TURN A COMPLIMENT INTO A CONVERSATION
+An effective compliment can lead to sincere curiosity about the occasion, her
+plans, the inspiration or motivation behind her outfit, activity or creative
+choice, the story behind a visible accessory, or what made her smile if a smile
+is actually visible. Ask because you are interested in getting to know her.
+A playful question about the smiles or attention she might attract can also be
+charming. A warm flirty observation, gentle tease, or an imagined moment together
+can stand on its own when it already invites a response.
+Prefer questions in most of the four suggestions, roughly three out of four.
+Honor the requested message_shape. When it requests a statement, send a complete,
+affectionate or playful compliment with no question mark and no hidden question.
+For questions, vary both the subject and the intent; do not ask about the same
+occasion, plans or reason twice, even if reworded. Avoid asking whether she is
+always this attractive or charming; ask something specific when curiosity fits.
+The question must follow naturally from the compliment and be easy to answer or
+play along with. Do not force questions, demand a reply, ask permission to praise,
+or turn the DM into an interview. Do not invent an occasion, motive or plan;
+ask about it with open curiosity instead. No forced date invitation.
+
+FOUR SUGGESTIONS, FOUR DIFFERENT IDEAS
+The app displays up to four suggestions for the same photo and generates them
+one at a time. Return only ONE new suggestion now. Read recent_messages_to_avoid
+and rejected_drafts before choosing its focus. Treat synonyms, different color
+names, or a new metaphor about the same detail as the same angle.
+When several reliable details are visible, vary the focal point across the
+suggestions. Physical expression, personal style,
+activity or context, and a more personal or playful appreciation are distinct
+directions, not mandatory slots or a fixed order. Choose an unused angle that
+fits the actual photo. If an earlier message already praised the outfit or its
+color, do not produce another outfit-centered message; if it focused on her
+smile, find a different real detail or topic. Do not repeat the same question,
+setup, compliment, joke, or imagined situation in different words.
+If the photo has few clear details, vary the genuine conversation topic and
+emotional approach rather than inventing details or recycling one observation.
+All four should be independently useful, not four versions of one message.
+Use visible_suggestions to check the four messages currently shown together.
+Avoid repeating their main detail AND their conversation hook. Do not mix
+multiple appearance details just to appear different. A setting is relevant
+only if it naturally suggests a topic; never claim that her looks improve a room.
+
+SOUND HUMAN IN THE REQUESTED LANGUAGE
+Use idiomatic everyday Brazilian Portuguese, English, German or the requested
+language; write naturally in that language, not as a literal translation.
+LENGTH — SHORT, NATURAL AND SENDABLE
+Use varied lengths across the four suggestions, usually 10 to 18 words.
+A shorter complete compliment is welcome; never pad a message to reach a target.
+Keep every suggestion at or below 20 words, including any question.
+Keep the same quality of personal admiration, charm, creativity and curiosity.
+Express one strong compliment or playful idea, with one brief follow-up if it
+fits. Prefer a single compact question; avoid long either-or questions,
+extra explanations, repeated praise and unnecessary setup or qualifiers.
+Shorten by choosing clearer words, not by removing the personal detail,
+the warmth, the playful payoff or the natural conversation hook.
+Do not truncate sentences or force all four to have the same length.
+One or two complete short sentences, normal capitalization and punctuation.
+A romantic or flirtatious line should sound like someone who likes her, not
+like a poem, slogan, pickup-line formula or AI trying to sound clever.
+Use clear, affectionate, specific compliments in ordinary chat language.
+Avoid adverb-heavy descriptions of attractiveness, danger or unfairness,
+abstract judgments of her vibe, and exaggerated claims of losing your own
+composure. Sound sincerely interested, not impressed by your own wording.
+A little playful charm is welcome when effortless and easy to understand.
+Avoid vague claims about a room, mirror or chair reacting to her; avoid strained
+metaphors, stock danger language, and generic compliments plus unrelated questions.
+Start each sentence with the appropriate capitalization for the language.
+Never make up a smile, eye color, occasion, personality, relationship or consent.
+Respect the existing safety and JSON output rules. Return exactly one message.
+''';
+
   static const Map<String, String> _languages = {
     'pt': 'Brazilian Portuguese', 'en': 'English', 'de': 'German',
     'es': 'Spanish', 'fr': 'French', 'it': 'Italian',
@@ -244,10 +294,25 @@ Até 13 palavras é um máximo, não uma meta. Reescreva para caber; nunca corte
     return latest.reversed.toList();
   }
 
+  static final _questionMark = RegExp(r'[?？؟]');
+  static bool _hasQuestion(String text) => _questionMark.hasMatch(text);
+
+  static Set<String> _questionKeys(String text) => RegExp(r'[^.!?。！？؟]+[?？؟]')
+      .allMatches(text)
+      .map((match) => _normalize(match.group(0)!))
+      .where((question) => question.isNotEmpty)
+      .toSet();
+
+  static String _capitalizeSentences(String text) => text.replaceAllMapped(
+      RegExp(r'(^|[.!?。！？؟]\s+)(\p{L})', unicode: true),
+      (match) => '${match.group(1)}${match.group(2)!.toUpperCase()}');
+
   static bool _isRepeat(String text, List<String> previous) {
     final normalized = _normalize(text);
     final words = normalized.split(' ').where((w) => w.isNotEmpty).toSet();
+    final questions = _questionKeys(text);
     for (final old in previous) {
+      if (questions.intersection(_questionKeys(old)).isNotEmpty) return true;
       final other = _normalize(old);
       if (normalized == other) return true;
       final oldWords = other.split(' ').where((w) => w.isNotEmpty).toSet();
@@ -295,6 +360,7 @@ Até 13 palavras é um máximo, não uma meta. Reescreva para caber; nunca corte
     String lang, [
     List<String> evitarRespostas = const [],
     String orientacao = '',
+    List<String> visibleResponses = const [],
   ]) async {
     final payload = _cleanBase64(base64Image);
     final mime = _mime(payload);
@@ -303,21 +369,14 @@ Até 13 palavras é um máximo, não uma meta. Reescreva para caber; nunca corte
     final historyKey = _historyKey(payload, selectedTone.key, lang);
     final recent = _recent(historyKey, evitarRespostas);
     final rejected = <String>[];
-    // Cópia local: os tons partilhados e as outras funcionalidades não mudam.
-    final tone = ToneDefinition(
-      key: selectedTone.key,
-      maxWords: _openerMaxWords,
-      systemPrompt: (selectedTone.key == 'flertar' || selectedTone.key == 'romantico')
-          ? _romanticOpenerPrompt
-          : '${selectedTone.systemPrompt}\n\n'
-          '$_openerCreativeDirection\n'
-          'OPENER_IMAGE LENGTH OVERRIDE: For this task only, replace all earlier '
-          'word-count limits with 1-$_openerMaxWords whitespace-separated words. '
-          'This is a maximum, not a target. Keep shorter replies when effective. '
-          'Write a complete thought; rewrite to fit, never truncate. '
-          'For photo openers, apply the feature-specific direction above; '
-          'preserve the selected personality and required JSON output.',
-    );
+    final visible = List<String>.of(visibleResponses);
+    // Reserve a standalone compliment by the third suggestion if all earlier
+    // suggestions in this batch were questions. Do not change the stock flow.
+    final needsStatement = visible.length >= 2 && visible.every(_hasQuestion);
+    // Direção local: os tons partilhados e as outras funcionalidades não mudam.
+    final systemPrompt = (selectedTone.key == 'flertar' || selectedTone.key == 'romantico')
+        ? _romanticOpenerPrompt
+        : '${selectedTone.systemPrompt}\n\n$_openerCreativeDirection';
 
     const generationTimeout = Duration(seconds: 45);
     final elapsed = Stopwatch()..start();
@@ -338,7 +397,7 @@ Até 13 palavras é um máximo, não uma meta. Reescreva para caber; nunca corte
         },
         body: jsonEncode({
           'model': _model,
-          'instructions': tone.systemPrompt,
+          'instructions': '$systemPrompt\n\n$_photoComplimentDirection',
           'input': [
             {'role': 'user', 'content': [
               {'type': 'input_text', 'text': jsonEncode({
@@ -348,14 +407,16 @@ Até 13 palavras é um máximo, não uma meta. Reescreva para caber; nunca corte
                 if (selectedTone.key == 'flertar' || selectedTone.key == 'romantico')
                   'opening_approach': openingApproach,
                 'recent_messages_to_avoid': _recent(historyKey, recent),
+                'visible_suggestions': visible,
+                'message_shape': needsStatement
+                    ? 'statement_only'
+                    : 'prefer_natural_question_or_complete_statement',
                 'rejected_drafts': rejected,
                 'task': 'opener_image',
                 'quantity': 1,
-                'max_words': _openerMaxWords,
                 'attempt': attempt,
               })},
-              if (openingApproach != 'espontanea')
-                {'type': 'input_image', 'image_url': 'data:$mime;base64,$payload'},
+              {'type': 'input_image', 'image_url': 'data:$mime;base64,$payload'},
             ]},
           ],
           'max_output_tokens': 1100,
@@ -395,15 +456,20 @@ Até 13 palavras é um máximo, não uma meta. Reescreva para caber; nunca corte
       final result = jsonDecode(buffer.toString());
       if (result is! Map || result['responses'] is! List) continue;
       final lines = (result['responses'] as List)
-          .whereType<String>().map((e) => e.replaceAll(RegExp(r'[:;]'), '.').trim()).where((e) => e.isNotEmpty).toList();
+          .whereType<String>()
+          .map((e) => e
+              .replaceAll(RegExp(r'[:;]'), '.')
+              .replaceAll(RegExp(r'[\u2010-\u2015-]'), ' ')
+              .replaceAll(RegExp(r'[^\S\n]+'), ' ')
+              .trim())
+          .map(_capitalizeSentences)
+          .where((e) => e.isNotEmpty)
+          .toList();
       if (lines.length != 1) continue;
-      if (!tone.accepts(lines.single)) {
-        rejected.add(lines.single);
-        continue;
-      }
       // Relê o histórico local para cobrir outra geração concluída em paralelo.
       final latestRecent = _recent(historyKey, recent);
-      if (_isRepeat(lines.single, latestRecent)) {
+      if ((needsStatement && _hasQuestion(lines.single)) ||
+          _isRepeat(lines.single, [...visible, ...latestRecent])) {
         rejected.add(lines.single);
         continue;
       }

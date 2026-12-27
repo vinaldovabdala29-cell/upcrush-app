@@ -4,10 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'theme/app_localizations.dart';
+import 'services/review_request_service.dart';
 import 'services/credits_service.dart';
 import 'services/revenue_cat_service.dart';
 import 'widgets/paywall_screen.dart';
-import 'services/review_request_service.dart';
 
 final ValueNotifier<AppLocalizations> appLangNotifier =
     ValueNotifier(AppLocalizations.fromDevice());
@@ -46,12 +46,21 @@ void main() async {
     CreditsService.init(),
     RevenueCatService.init(),
   ]);
-
-  runApp(const UpCrushApp());
+  final premium = await RevenueCatService.isPremium();
+  runApp(UpCrushApp(
+    onboardingDone: prefs.getBool('onboarding_done') ?? false,
+    initialPremium: premium,
+  ));
 }
 
 class UpCrushApp extends StatelessWidget {
-  const UpCrushApp({super.key});
+  final bool onboardingDone;
+  final bool initialPremium;
+  const UpCrushApp({
+    super.key,
+    this.onboardingDone = false,
+    this.initialPremium = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +99,7 @@ class UpCrushApp extends StatelessWidget {
               appBarTheme: const AppBarTheme(
                 backgroundColor: Colors.transparent, elevation: 0),
             ),
-            home: const AppEntry(),
+            home: AppEntry(onboardingDone: onboardingDone, initialPremium: initialPremium),
           );
         },
       ),
@@ -99,67 +108,42 @@ class UpCrushApp extends StatelessWidget {
 }
 
 class AppEntry extends StatefulWidget {
-  const AppEntry({super.key});
+  final bool onboardingDone;
+  final bool initialPremium;
+  const AppEntry({
+    super.key,
+    required this.onboardingDone,
+    required this.initialPremium,
+  });
 
   @override
   State<AppEntry> createState() => _AppEntryState();
 }
 
 class _AppEntryState extends State<AppEntry> {
-  late Future<Map<String, bool>> _entryCheck;
-
+  late bool _premium;
   @override
   void initState() {
     super.initState();
-    _entryCheck = _check();
+    _premium = widget.initialPremium;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future<void>.delayed(const Duration(seconds: 3));
       if (mounted) await ReviewRequestService.onAppOpened();
     });
   }
 
-  static Future<Map<String, bool>> _check() async {
-    final prefs = await SharedPreferences.getInstance();
-    final onboardingDone = prefs.getBool('onboarding_done') ?? false;
-    final isPremium = await RevenueCatService.isPremium();
-    return {'onboarding': onboardingDone, 'premium': isPremium};
-  }
-
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<Map<String, bool>>(
-      future: _entryCheck,
-      builder: (context, snap) {
-        if (!snap.hasData) {
-          return const Scaffold(
-            backgroundColor: Color(0xFF08080F),
-            body: Center(
-              child: CircularProgressIndicator(color: Color(0xFFFF2D55))));
-        }
-        final onboardingDone = snap.data!['onboarding']!;
-        final premium = snap.data!['premium']!;
-        if (!onboardingDone) return const OnboardingScreen();
-        if (!premium) {
-          return _PaywallGate(onSuccess: () {
-            setState(() { _entryCheck = _check(); });
-          });
-        }
-        return const HomeScreen();
-      },
-    );
-  }
-}
-
-// Paywall rígido — sem botão de fechar, bloqueia back
-class _PaywallGate extends StatelessWidget {
-  final VoidCallback onSuccess;
-  const _PaywallGate({required this.onSuccess});
-
-  @override
-  Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: () async => false,
-      child: PaywallFlow(onSuccess: onSuccess),
-    );
+    if (!widget.onboardingDone) return const OnboardingScreen();
+    if (!_premium) {
+      return WillPopScope(
+        onWillPop: () async => false,
+        child: PaywallFlow(onSuccess: () async {
+          final premium = await RevenueCatService.isPremium();
+          if (mounted && premium) setState(() => _premium = true);
+        }),
+      );
+    }
+    return const HomeScreen();
   }
 }

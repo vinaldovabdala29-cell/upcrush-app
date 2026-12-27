@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-class EditableReplyCard extends StatefulWidget {
+class EditableReplyCard extends StatelessWidget {
   const EditableReplyCard({
     super.key,
     required this.text,
@@ -11,21 +11,8 @@ class EditableReplyCard extends StatefulWidget {
   final String text;
   final String copyLabel;
 
-  @override
-  State<EditableReplyCard> createState() => _EditableReplyCardState();
-}
-
-class _EditableReplyCardState extends State<EditableReplyCard> {
-  late final _controller = TextEditingController(text: widget.text);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
   Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: _controller.text));
+    await Clipboard.setData(ClipboardData(text: text));
     HapticFeedback.lightImpact();
   }
 
@@ -42,27 +29,19 @@ class _EditableReplyCardState extends State<EditableReplyCard> {
           Expanded(
             child: Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 0, 14),
-              child: TextField(
-                controller: _controller,
-                minLines: 1,
-                maxLines: 4,
-                keyboardType: TextInputType.multiline,
-                textInputAction: TextInputAction.newline,
+              child: Text(
+                text,
                 style: const TextStyle(
                   color: Colors.black,
                   fontSize: 17,
                   fontWeight: FontWeight.w600,
                   height: 1.35,
                 ),
-                decoration: const InputDecoration(
-                  isCollapsed: true,
-                  border: InputBorder.none,
-                ),
               ),
             ),
           ),
           IconButton(
-            tooltip: widget.copyLabel,
+            tooltip: copyLabel,
             onPressed: _copy,
             icon: const Icon(Icons.copy_outlined, color: Colors.black),
           ),

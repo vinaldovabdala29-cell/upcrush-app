@@ -184,6 +184,7 @@ class _OpenerScreenState extends State<OpenerScreen>
       idioma,
       evitar.toSet().toList(),
       orientacao,
+      List<String>.of(_respostas),
     );
   }
 
