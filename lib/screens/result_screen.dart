@@ -6,6 +6,7 @@ import '../services/ai_service.dart';
 import '../services/chat_history_service.dart';
 import '../main.dart';
 import '../widgets/background_blobs.dart';
+import '../widgets/editable_reply_card.dart';
 
 class ResultScreen extends StatefulWidget {
   final String title;
@@ -201,6 +202,8 @@ class _ResultScreenState extends State<ResultScreen> {
                     itemCount: replies.length,
                     itemBuilder: (context, index) {
                       final isCopied = copiedIndex == index;
+                      final text = replies[index];
+                      final replyFromEnd = replies.length - index;
                       return GestureDetector(
                         onTap: () => copy(replies[index], index),
                         child: AnimatedContainer(
@@ -222,8 +225,23 @@ class _ResultScreenState extends State<ResultScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(replies[index],
-                                  style: TextStyle(color: Colors.black, fontSize: 14, height: 1.5, fontWeight: FontWeight.w400)),
+                              GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () async {
+                                  final edited = await showReplyEditor(context, text);
+                                  if (!mounted || edited == null || edited == text) return;
+                                  final currentIndex = replies.length - replyFromEnd;
+                                  if (currentIndex < 0 || currentIndex >= replies.length ||
+                                      replies[currentIndex] != text) return;
+                                  setState(() {
+                                    replies[currentIndex] = edited;
+                                    copiedIndex = null;
+                                  });
+                                  _saveChat();
+                                },
+                                child: Text(text,
+                                    style: TextStyle(color: Colors.black, fontSize: 14, height: 1.5, fontWeight: FontWeight.w400)),
+                              ),
                               const SizedBox(height: 10),
                               Align(
                                 alignment: Alignment.centerRight,

@@ -852,8 +852,10 @@ class _OpenerScreenState extends State<OpenerScreen>
         child: Column(
           children: List.generate(_respostas.length, (index) {
             final text = _respostas[index];
+            final chatId = _savedChatId;
+            final replyFromEnd = _respostas.length - index;
             return Align(
-              key: ValueKey(text),
+              key: ValueKey('$chatId:$replyFromEnd'),
               alignment: Alignment.center,
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -876,6 +878,14 @@ class _OpenerScreenState extends State<OpenerScreen>
                       EditableReplyCard(
                         text: text,
                         copyLabel: appLang.resultCopy,
+                        onEdit: (edited) {
+                          if (!mounted || _savedChatId != chatId) return;
+                          final currentIndex = _respostas.length - replyFromEnd;
+                          if (currentIndex < 0 || currentIndex >= _respostas.length ||
+                              _respostas[currentIndex] != text) return;
+                          setState(() => _respostas[currentIndex] = edited);
+                          _saveGeneratedChat();
+                        },
                       ),
                     ],
                   ),
